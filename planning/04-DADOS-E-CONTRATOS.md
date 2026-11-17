@@ -594,3 +594,10 @@ Migrações precisam ser explícitas.
 - `room.addBot` (sem payload) e `room.removeBot { participantId }`: só o anfitrião, só em `LOBBY`. O bot ocupa uma vaga (conta para o mínimo e o máximo), recebe nome "Nome (bot)" e um hash de token de segredo descartado (ninguém entra pela vaga).
 - `RoomView.participants[].bot` indica a vaga de bot. `participants.is_bot` no PostgreSQL (coluna acrescentada com `alter table ... add column if not exists`).
 - Ao iniciar, `startMatch({ botIds })` põe esses participantes em `agents` e `bots` desde o tempo zero e emite `agent.took_over` público com `bot: true`. Bot nunca devolve o cargo e não conta na maioria da votação de continuidade.
+
+## Relatório de playtest
+
+- Todo comando aceito gera, antes dos eventos da ação, um evento `command.accepted` com visibilidade `SERVER_ONLY` (`actorParticipantId`, `commandType`, `byAgent`). Nunca chega aos clientes; serve para medir ritmo e atividade.
+- `npm run report` lista as salas; `npm run report -- <CÓDIGO>` mostra o relatório da partida (`--json` para dados, `--file backup.json` para ler um backup em vez do banco). No servidor: `set -a; . /etc/republica.env; set +a; npm run report -- <CÓDIGO>`.
+- Mede por jogador: ações próprias e do agente, maior tempo parado (meses de jogo), fração de meses com ação, cartas respondidas/expiradas, recusas por regra (recibos), assunções por ausência e aprovação (início, fim, mínimo, máximo). Na partida: movimentação de leis, crises, obras, cartas/crises novas por mês, pausas, continuidade e indicadores.
+- Recusas por formato inválido antes do handler não geram recibo e não entram na conta. Partidas anteriores a esta versão não têm `command.accepted`: o relatório avisa.

@@ -17,6 +17,7 @@
     "dev:server": "tsx apps/server/src/main.ts",
     "backup": "tsx apps/server/src/backup.ts export",
     "restore": "tsx apps/server/src/backup.ts import",
+    "report": "tsx apps/server/src/report.ts",
     "dev:web": "npm run dev -w @republica/web",
     "build:web": "npm run build -w @republica/web"
   },

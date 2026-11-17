@@ -192,8 +192,16 @@ export function processCommand(
   if (!outcome.accepted) {
     return store(state, reject(state, envelope.commandId, outcome.code, outcome.message));
   }
-  const next = appendEvents(outcome.state, outcome.events);
-  // Garante avanço de versão mesmo sem eventos, para o recibo refletir a mutação.
-  const versioned = outcome.events.length === 0 ? { ...next, version: next.version + 1 } : next;
+  // Registro interno de quem agiu e quando (relatório de playtest); nunca vai para os clientes.
+  const audit: EventDraft = {
+    type: "command.accepted",
+    visibility: "SERVER_ONLY",
+    payload: {
+      actorParticipantId,
+      commandType: envelope.type,
+      byAgent: state.agents[actorParticipantId] === true && envelope.commandId.startsWith("agent-"),
+    },
+  };
+  const versioned = appendEvents(outcome.state, [audit, ...outcome.events]);
   return store(versioned, { commandId: envelope.commandId, accepted: true, stateVersion: versioned.version });
 }
