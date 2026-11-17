@@ -39,6 +39,35 @@ interface Props {
   feedback: FeedbackApi;
 }
 
+type AreaId = "mesa" | "brasil" | "poder";
+const AREAS: { id: AreaId; label: string }[] = [
+  { id: "mesa", label: "Minha mesa" },
+  { id: "brasil", label: "Brasil" },
+  { id: "poder", label: "Poder" },
+];
+const TAB_KEY = "republica.area";
+
+/** Aba aberta em telas estreitas; lembrada só neste navegador (falha silenciosa sem storage). */
+function useAreaTab(): [AreaId, (a: AreaId) => void] {
+  const [tab, setTabState] = useState<AreaId>(() => {
+    try {
+      const saved = localStorage.getItem(TAB_KEY);
+      return saved === "brasil" || saved === "poder" ? saved : "mesa";
+    } catch {
+      return "mesa";
+    }
+  });
+  const setTab = (a: AreaId) => {
+    setTabState(a);
+    try {
+      localStorage.setItem(TAB_KEY, a);
+    } catch {
+      /* sem storage: só não lembra */
+    }
+  };
+  return [tab, setTab];
+}
+
 /** Hora local só para animar o calendário; não decide nada. */
 function useNow(intervalMs: number): number {
   const [now, setNow] = useState(() => performance.now());
@@ -82,6 +111,15 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
     } finally {
       setVoting(false);
     }
+  };
+
+  const [tab, setTab] = useAreaTab();
+  const [showAllNews, setShowAllNews] = useState(false);
+  // Contadores nas abas: o que pede atenção em cada área.
+  const badges: Record<AreaId, number> = {
+    mesa: world.pendingCards.length,
+    brasil: world.crises.filter((c) => c.active).length,
+    poder: bills.filter((b) => b.stage === "CHAMBER_VOTE" || b.stage === "SENATE_VOTE" || b.stage === "AWAITING_SANCTION").length,
   };
 
   if (session.ended) {
@@ -150,30 +188,24 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
         Pausar e retomar exigem a maioria dos jogadores conectados. Sem ninguém conectado, o jogo pausa sozinho.
       </p>
 
-      <div className="columns">
-        <Cabinet office={myOffice} participantId={participantId} world={world} onCommand={onCommand} />
-        <Agenda events={game.events} world={world} office={myOffice} participantId={participantId} gameTimeMs={gameTime} nameOf={nameOf} />
+      <Continuation session={session} participantId={participantId} humans={room.participants.length} nameOf={nameOf} onCommand={onCommand} />
 
-        <div className="stack">
-          <Congress
-            events={game.events}
-            office={myOffice}
-            participantId={participantId}
-            treasuryCents={world.treasuryCents}
-            nameOf={nameOf}
-            onCommand={onCommand}
-          />
-          <Taxes events={game.events} office={myOffice} gameTimeMs={gameTime} onCommand={onCommand} />
-          <Ministries
-            events={game.events}
-            office={myOffice}
-            myParty={partyOf(participantId)}
-            myInfluence={world.resources?.influence ?? null}
-            gameTimeMs={gameTime}
-            onCommand={onCommand}
-          />
-          <Election events={game.events} gameTimeMs={gameTime} participantId={participantId} nameOf={nameOf} onCommand={onCommand} />
-          <Integrity events={game.events} office={myOffice} participantId={participantId} nameOf={nameOf} onCommand={onCommand} />
+      <nav className="area-tabs" aria-label="Áreas do jogo">
+        {AREAS.map((a) => (
+          <button key={a.id} className={tab === a.id ? "area-tab on" : "area-tab"} aria-pressed={tab === a.id} onClick={() => setTab(a.id)}>
+            {a.label}
+            {badges[a.id] > 0 && <span className="badge">{badges[a.id]}</span>}
+          </button>
+        ))}
+      </nav>
+
+      <div className="areas" data-tab={tab}>
+        <section className="area area-mesa" aria-label="Minha mesa">
+          <h2 className="area-title">
+            Minha mesa{badges.mesa > 0 && <span className="badge">{badges.mesa}</span>}
+          </h2>
+          <Cabinet office={myOffice} participantId={participantId} world={world} onCommand={onCommand} />
+          <Agenda events={game.events} world={world} office={myOffice} participantId={participantId} gameTimeMs={gameTime} nameOf={nameOf} />
           <Opinion
             events={game.events}
             world={world}
@@ -182,8 +214,34 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
             nameOf={nameOf}
             onCommand={onCommand}
           />
-          <Continuation session={session} participantId={participantId} humans={room.participants.length} nameOf={nameOf} onCommand={onCommand} />
+          <Chat messages={chat} participantId={participantId} onSend={onChat} />
+        </section>
+
+        <section className="area area-brasil" aria-label="Brasil">
+          <h2 className="area-title">
+            Brasil{badges.brasil > 0 && <span className="badge">{badges.brasil}</span>}
+          </h2>
           <WorldMap world={world} events={game.events} participantId={participantId} />
+          <section className="card feed">
+            <h2>Notícias</h2>
+            {feed.length === 0 ? (
+              <p className="muted">Nada ainda.</p>
+            ) : (
+              <ul>
+                {feed.slice(0, showAllNews ? feed.length : 12).map((f) => (
+                  <li key={f.sequence}>
+                    <span className="muted small">{describeGameTime(f.gameTimeMs).label}</span>
+                    <span>{f.text}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {feed.length > 12 && (
+              <button className="link small" onClick={() => setShowAllNews((v) => !v)}>
+                {showAllNews ? "Mostrar só as recentes" : `Ver todas (${feed.length})`}
+              </button>
+            )}
+          </section>
 
           <section className="card">
             <h2>Governo</h2>
@@ -217,24 +275,31 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
               })}
             </ul>
           </section>
-        </div>
+        </section>
 
-        <Chat messages={chat} participantId={participantId} onSend={onChat} />
-
-        <section className="card feed">
-          <h2>Notícias</h2>
-          {feed.length === 0 ? (
-            <p className="muted">Nada ainda.</p>
-          ) : (
-            <ul>
-              {feed.map((f) => (
-                <li key={f.sequence}>
-                  <span className="muted small">{describeGameTime(f.gameTimeMs).label}</span>
-                  <span>{f.text}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+        <section className="area area-poder" aria-label="Poder">
+          <h2 className="area-title">
+            Poder{badges.poder > 0 && <span className="badge">{badges.poder}</span>}
+          </h2>
+          <Congress
+            events={game.events}
+            office={myOffice}
+            participantId={participantId}
+            treasuryCents={world.treasuryCents}
+            nameOf={nameOf}
+            onCommand={onCommand}
+          />
+          <Ministries
+            events={game.events}
+            office={myOffice}
+            myParty={partyOf(participantId)}
+            myInfluence={world.resources?.influence ?? null}
+            gameTimeMs={gameTime}
+            onCommand={onCommand}
+          />
+          <Taxes events={game.events} office={myOffice} gameTimeMs={gameTime} onCommand={onCommand} />
+          <Election events={game.events} gameTimeMs={gameTime} participantId={participantId} nameOf={nameOf} onCommand={onCommand} />
+          <Integrity events={game.events} office={myOffice} participantId={participantId} nameOf={nameOf} onCommand={onCommand} />
         </section>
       </div>
 

@@ -534,6 +534,89 @@ label.block {
   padding: 4px 6px;
   border-bottom: 1px solid var(--line);
 }
+/* Três áreas: Minha mesa, Brasil, Poder */
+.areas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 10px;
+}
+.area {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.area-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.area-brasil .map {
+  max-height: 420px;
+}
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--warn, #c98a1b);
+  color: #111;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.area-tabs {
+  display: none;
+}
+@media (max-width: 1180px) {
+  /* Telas estreitas: uma área por vez, escolhida nas abas. */
+  .area-tabs {
+    display: flex;
+    gap: 6px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 8px 0;
+    background: var(--bg);
+  }
+  .area-tab {
+    flex: 1;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .area-tab.on {
+    border-color: var(--accent);
+    background: var(--info-bg);
+  }
+  .areas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .areas[data-tab="mesa"] .area:not(.area-mesa),
+  .areas[data-tab="brasil"] .area:not(.area-brasil),
+  .areas[data-tab="poder"] .area:not(.area-poder) {
+    display: none;
+  }
+  .area-title {
+    display: none;
+  }
+}
 /* Faixa de jogadores */
 .player-strip {
   display: flex;
@@ -664,6 +747,11 @@ label.block {
   .live-toasts {
     right: 16px;
     bottom: 72px;
+  }
+  .area-tab {
+    padding: 10px 4px;
+    font-size: 0.9rem;
+    white-space: nowrap;
   }
   /* No celular, só o aviso mais recente, para não cobrir a tela. */
   .live-toast:nth-child(n + 2) {
