@@ -319,6 +319,18 @@ export function createWorld(assignments: readonly OfficeAssignment[], termMonths
   };
 }
 
+/**
+ * Partidas salvas antes de um cargo existir (ex.: governadores) ganham o cargo com agente do
+ * governo, para o código que percorre `OFFICES` não encontrar buraco. Idempotente.
+ */
+export function upgradeWorld(w: WorldState): WorldState {
+  const missing = OFFICES.filter((o) => !w.offices[o]);
+  if (missing.length === 0) return w;
+  const offices = { ...w.offices };
+  for (const o of missing) offices[o] = { holder: { kind: "VIRTUAL" }, busySlots: 0 };
+  return { ...w, offices };
+}
+
 /** Entregas e promessas, de 0 a 100: 50 + pontos atribuídos acumulados + bônus e perda por promessas. */
 export function deliveriesScore(c: Character, region: RegionId): number {
   const k = ELECTION.deliveries;

@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { partyOf } from "@republica/engine";
+import { GAME_MONTH_MS } from "@republica/config";
+import { GOVERNOR_OFFICES } from "@republica/contracts";
+import { defaultScheduledHandlers, partyOf, tick } from "@republica/engine";
 import { PostgresRoomRepository } from "../src/postgres";
+import { InMemoryRoomRepository } from "../src/repository";
 import type { GameServer } from "../src/server";
 import { lobby, startServer, type TestClient } from "./helpers";
 import { newPool } from "./pgmem";
@@ -19,6 +22,31 @@ async function room(n: number, options = {}) {
   clients.push(...l.clients);
   return { ...s, ...l, room: s.server.rooms.get(l.code)! };
 }
+
+describe("partida salva antes dos governadores", () => {
+  it("ao restaurar, ganha os cargos novos com agentes e o mês fecha sem erro", async () => {
+    const repo = new InMemoryRoomRepository();
+    const { clients: [a], code, server } = await room(4, { repo });
+    expect((await a!.emit("room.start")).ok).toBe(true);
+    await server.rooms.get(code)!.idle();
+    // Simula o estado antigo: sem os cargos de governador.
+    const [saved] = await repo.readAll();
+    const offices = { ...saved!.match!.world.offices } as Record<string, unknown>;
+    for (const o of GOVERNOR_OFFICES) delete offices[o];
+    await repo.save({ ...saved!, match: { ...saved!.match!, world: { ...saved!.match!.world, offices } as never } });
+
+    const s2 = await startServer({ repo });
+    servers.push(s2.server);
+    await s2.server.restore();
+    const restored = s2.server.rooms.get(code)!;
+    for (const o of GOVERNOR_OFFICES) expect(restored.match!.world.offices[o]).toEqual({ holder: { kind: "VIRTUAL" }, busySlots: 0 });
+    const m = restored.match!;
+    // tick recebe tempo real: 2 meses de jogo na velocidade da partida.
+    const twoMonthsReal = (2 * GAME_MONTH_MS) / m.clock.speedMultiplier;
+    const after = tick({ ...m, clock: { ...m.clock, paused: false } }, twoMonthsReal, defaultScheduledHandlers);
+    expect(after.events.some((e) => e.type === "regions.monthly")).toBe(true);
+  });
+});
 
 describe("partidos no lobby", () => {
   it("criar, entrar, sair; partido vazio some; sigla repetida e real são recusadas", async () => {

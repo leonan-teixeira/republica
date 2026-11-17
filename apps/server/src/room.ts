@@ -8,6 +8,7 @@ import {
   setConnected as engineSetConnected,
   startMatch,
   tick,
+  upgradeWorld,
   type CommandRegistry,
   type MatchState,
   type ScheduledRegistry,
@@ -115,6 +116,8 @@ export class Room {
   /** Recupera após queda: retoma pausado, sem simular o período offline. */
   static async restore(record: RoomRecord, deps: RoomDeps): Promise<Room> {
     const room = new Room(record, deps);
+    // Estado salvo por uma versão anterior: completa cargos novos com agentes do governo.
+    if (record.match) record.match = { ...record.match, world: upgradeWorld(record.match.world) };
     const m = record.match;
     if (m && m.status === "ACTIVE") {
       let next: MatchState = { ...m, connectedHumans: [], pauseVotes: {}, clock: pauseClock(m.clock) };
