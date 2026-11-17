@@ -58,6 +58,8 @@ export interface RoomView {
 }
 
 const MAX_PARTIES = 6;
+/** Siglas fictícias para partidos fundados por bots (nenhuma de partido real). */
+const BOT_PARTY_SIGLAS = { governing: ["ELO", "PONTE", "UNIR"], opposition: ["RUMO", "VOZ", "ALERTA"] } as const;
 
 const BOT_NAMES = ["Bruno", "Carla", "Davi", "Elisa", "Fábio", "Gabi"];
 
@@ -175,6 +177,34 @@ export class Room {
   private dropEmptyParties(): void {
     const used = new Set(this.record.participants.map((p) => p.partyId).filter(Boolean));
     this.record.parties = (this.record.parties ?? []).filter((p) => used.has(p.id));
+  }
+
+  /**
+   * Ao iniciar: bots sem partido não podem cair todos no mesmo. Se faltar um lado (base ou oposição),
+   * os bots fundam um partido fictício desse lado; depois cada bot entra no partido com menos membros
+   * (desempate: o lado com menos gente, depois o mais antigo).
+   */
+  private seatBotsInParties(): void {
+    const bots = this.record.participants.filter((p) => p.bot && !p.partyId);
+    if (bots.length === 0) return;
+    const parties = (this.record.parties ??= []);
+    const used = new Set(parties.map((p) => p.sigla));
+    const fresh = (opposition: boolean) => {
+      const sigla = (opposition ? BOT_PARTY_SIGLAS.opposition : BOT_PARTY_SIGLAS.governing).find((s) => !used.has(s));
+      if (!sigla || parties.length >= MAX_PARTIES) return;
+      used.add(sigla);
+      parties.push({ id: randomUUID(), sigla, opposition });
+    };
+    if (!parties.some((p) => !p.opposition)) fresh(false);
+    if (!parties.some((p) => p.opposition)) fresh(true);
+    if (parties.length === 0) return;
+    const members = (id: string) => this.record.participants.filter((p) => p.partyId === id).length;
+    const side = (opposition: boolean) =>
+      this.record.participants.filter((p) => parties.find((x) => x.id === p.partyId)?.opposition === opposition).length;
+    for (const bot of bots) {
+      const target = [...parties].sort((a, b) => members(a.id) - members(b.id) || side(a.opposition) - side(b.opposition))[0]!;
+      bot.partyId = target.id;
+    }
   }
 
   /** Cria um partido (sigla única na sala) e entra nele. */
@@ -300,11 +330,8 @@ export class Room {
       if (ids.length < minHumans) {
         throw new RoomError("INVALID_TRANSITION", `São necessários ao menos ${minHumans} jogadores.`);
       }
-      // Bots sem partido entram num partido sorteado, se houver algum.
+      this.seatBotsInParties();
       const parties = this.record.parties ?? [];
-      for (const p of this.record.participants) {
-        if (p.bot && !p.partyId && parties.length > 0) p.partyId = parties[randomInt(parties.length)]!.id;
-      }
       const { state } = startMatch({
         matchId: randomUUID(),
         seed: randomInt(2 ** 31),

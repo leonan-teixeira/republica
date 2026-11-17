@@ -79,6 +79,22 @@ describe("partidos no lobby", () => {
     expect((await a!.emit("party.leave")).error.code).toBe("FORBIDDEN");
   });
 
+  it("com só um partido criado, os bots fundam o lado que falta e se dividem", async () => {
+    const { clients: [a], room: r } = await room(1);
+    const mine = await a!.emit("party.create", { sigla: "ALFA", opposition: false });
+    for (let i = 0; i < 5; i++) expect((await a!.emit("room.addBot")).ok).toBe(true);
+    expect((await a!.emit("room.start")).ok).toBe(true);
+    const parties = r.view().parties;
+    expect(parties.some((p) => p.opposition)).toBe(true);
+    const sizes = parties.map((p) => r.record.participants.filter((x) => x.partyId === p.id).length);
+    // 6 pessoas em 2 partidos: 3 e 3, e ninguém fica sem partido.
+    expect(sizes.sort()).toEqual([3, 3]);
+    expect(r.record.participants.every((p) => p.partyId)).toBe(true);
+    expect(r.record.participants.find((p) => !p.bot)!.partyId).toBe(mine.partyId);
+    // As siglas dos bots também são fictícias e entram na partida.
+    for (const p of r.record.participants) expect(partyOf(r.match!.world, p.id)).not.toBeNull();
+  });
+
   it("partidos e filiações sobrevivem no PostgreSQL", async () => {
     const pool = newPool().pool;
     const repo = new PostgresRoomRepository(pool);

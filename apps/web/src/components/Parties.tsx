@@ -84,7 +84,7 @@ export function Parties({ room, participantId, onCreate, onJoin, onLeave }: Prop
           Criar e entrar
         </button>
         <p id="sigla-help" className="muted small">
-          {SIGLA_MIN} a {SIGLA_MAX} letras ou números. Siglas de partidos reais não valem. Bots sem partido entram num partido sorteado ao começar.
+          {SIGLA_MIN} a {SIGLA_MAX} letras ou números. Siglas de partidos reais não valem. Ao começar, bots sem partido se dividem entre os partidos; se faltar base ou oposição, eles fundam um partido desse lado.
         </p>
       </form>
     </section>
