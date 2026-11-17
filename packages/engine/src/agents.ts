@@ -1,6 +1,6 @@
 import { AGENTS, ECONOMY, GAME_MONTH_MS, toCents } from "@republica/config";
 import { getCard } from "@republica/content";
-import type { CardOption } from "@republica/contracts";
+import { FINAL_STAGES, PROPOSER_OFFICES, REGION_IDS, SECTORS, type CardOption } from "@republica/contracts";
 import { appendEvents, processCommand, type CommandRegistry, type EventDraft, type MatchState } from "./pipeline";
 import { officeOf, type CardInstance, type WorldState } from "./world";
 
@@ -9,7 +9,7 @@ import { officeOf, type CardInstance, type WorldState } from "./world";
  *
  * Depois de 60 segundos reais de ausência com o relógio andando, um agente assume o cargo do
  * jogador desconectado. Regras simples e explicáveis: prioriza prazos, respeita o orçamento, não
- * consulta segredo de ninguém, não propõe leis, não aceita proposta clandestina e não faz promessa.
+ * consulta segredo de ninguém, não propõe leis (só bots propõem, ver `botProposal`), não aceita proposta clandestina e não faz promessa.
  * Usa o mesmo pipeline de comandos dos humanos, com o jogador como autor.
  */
 
@@ -121,6 +121,36 @@ function chooseOption(w: WorldState, card: CardInstance): { option: CardOption; 
   return null;
 }
 
+/**
+ * Só bots (vagas preenchidas no lobby) protocolam projetos; o agente de jogador ausente não.
+ * Ritmo: um a cada `botProposeEveryMonths` meses, escalonado entre os bots, e no máximo um aberto por bot.
+ * Escolha determinística: região com pior serviço público, setor em rodízio, o maior investimento
+ * que não deixa o tesouro abaixo da reserva, duração de 6 meses.
+ */
+function botProposal(state: MatchState, pid: string): Decision | null {
+  const w = state.world;
+  const office = officeOf(w, pid);
+  if (!office || !PROPOSER_OFFICES.includes(office)) return null;
+  if (Object.values(w.bills).some((b) => b.authorParticipantId === pid && !FINAL_STAGES.includes(b.stage))) return null;
+
+  const every = AGENTS.botProposeEveryMonths;
+  const month = Math.floor(state.clock.gameTimeMs / GAME_MONTH_MS);
+  const botIds = Object.keys(state.bots ?? {}).sort();
+  const offset = (botIds.indexOf(pid) + 1) % every;
+  if (month % every !== offset) return null;
+
+  const reserve = toCents(AGENTS.treasuryReserveCredits);
+  const investment = ([10, 5] as const).find((v) => w.treasury - toCents(v) >= reserve);
+  if (investment === undefined) return null;
+  const region = [...REGION_IDS].sort((a, b) => w.regions[a].publicServices - w.regions[b].publicServices || REGION_IDS.indexOf(a) - REGION_IDS.indexOf(b))[0]!;
+  const sector = SECTORS[Math.floor(month / every) % SECTORS.length]!;
+  return {
+    type: "bill.propose",
+    payload: { sector, region, investment, durationMonths: 6 },
+    summary: `protocolou um projeto de ${investment} créditos`,
+  };
+}
+
 /** Decisões pendentes do agente que age em nome de `pid`, em ordem de prazo. */
 export function agentDecisions(state: MatchState, pid: string): Decision[] {
   const w = state.world;
@@ -141,18 +171,26 @@ export function agentDecisions(state: MatchState, pid: string): Decision[] {
 
   const office = officeOf(w, pid);
   const bills = Object.values(w.bills);
+  const isBot = state.bots?.[pid] === true;
   if (office === "CHAMBER" || office === "SENATE") {
     const stage = office === "CHAMBER" ? "CHAMBER_AGENDA" : "SENATE_REVIEW";
     const busy = bills.some((b) => b.vote?.house === office);
     for (const b of bills) {
       if (busy) break;
-      // Pauta só perto do arquivamento, para o jogador que volta ainda decidir.
+      if (b.stage !== stage) continue;
+      // Bot pauta na hora (ninguém vai voltar para decidir). Agente de ausente pauta só perto do
+      // arquivamento, para o jogador que volta ainda decidir.
       const due = state.scheduler.events.find((e) => e.id === b.deadlineEventId && e.status === "PENDING")?.dueAtGameTimeMs;
-      if (b.stage === stage && due !== undefined && due - now <= lead / 2) {
-        out.push({ type: "bill.schedule", payload: { billId: b.id }, summary: `pautou o projeto "${b.title}" antes do prazo de arquivamento` });
+      if (isBot || (due !== undefined && due - now <= lead / 2)) {
+        const why = isBot ? "" : " antes do prazo de arquivamento";
+        out.push({ type: "bill.schedule", payload: { billId: b.id }, summary: `pautou o projeto "${b.title}"${why}` });
         break;
       }
     }
+  }
+  if (isBot) {
+    const proposal = botProposal(state, pid);
+    if (proposal) out.push(proposal);
   }
   if (office === "PRESIDENT") {
     for (const b of bills) {

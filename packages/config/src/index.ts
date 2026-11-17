@@ -193,6 +193,8 @@ export const AGENTS = {
   treasuryReserveCredits: 20,
   influenceReserve: 10,
   maxCommandsPerPass: 3,
+  /** Bot (vaga preenchida no lobby) protocola um projeto a cada tantos meses, se não tiver outro aberto. */
+  botProposeEveryMonths: 4,
 } as const;
 
 /** Fim de sessão (02-SISTEMAS, seção 15). */
