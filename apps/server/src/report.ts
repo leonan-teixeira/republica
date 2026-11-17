@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { GAME_MONTH_MS } from "@republica/config";
-import type { GameEvent, Office } from "@republica/contracts";
+import { FEEDBACK_QUESTIONS, type GameEvent, type Office } from "@republica/contracts";
 import { parseBackup } from "./backup";
-import type { RoomRecord } from "./repository";
+import type { FeedbackRecord, RoomRecord } from "./repository";
 import { storageFromEnv } from "./storage";
 
 /**
@@ -292,6 +292,32 @@ export function formatRoomList(rooms: RoomRecord[]): string {
     .join("\n");
 }
 
+// ---------------------------------------------------------------- questionário
+
+/** Respostas ao questionário: distribuição por pergunta e comentários, com nome, cargo e mês. */
+export function formatFeedback(list: readonly FeedbackRecord[]): string {
+  if (list.length === 0) return "QUESTIONÁRIO\n- nenhuma resposta";
+  const L: string[] = [`QUESTIONÁRIO (${list.length} resposta${list.length === 1 ? "" : "s"})`];
+  for (const q of FEEDBACK_QUESTIONS) {
+    const counts = q.options.map(() => 0);
+    for (const f of list) {
+      const v = f.answers[q.id];
+      if (v !== undefined && counts[v] !== undefined) counts[v]++;
+    }
+    const total = counts.reduce((a, b) => a + b, 0);
+    L.push(`- ${q.text} ${total === 0 ? "sem respostas" : q.options.map((o, i) => `${o} ${counts[i]}`).join(" · ")}`);
+  }
+  const comments = list.filter((f) => f.comment.trim() !== "");
+  if (comments.length > 0) {
+    L.push("Comentários:");
+    for (const f of comments) {
+      const office = f.office ? OFFICE_NAMES[f.office as Office] ?? f.office : "sem cargo";
+      L.push(`  "${f.comment}" — ${f.displayName} (${office}, mês ${f.gameMonth})`);
+    }
+  }
+  return L.join("\n");
+}
+
 // ---------------------------------------------------------------- linha de comando
 
 async function cli(): Promise<void> {
@@ -302,8 +328,11 @@ async function cli(): Promise<void> {
   const code = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--file")?.toUpperCase();
 
   let rooms: RoomRecord[];
+  let feedback: FeedbackRecord[];
   if (file) {
-    rooms = parseBackup(await readFile(file, "utf8")).rooms;
+    const backup = parseBackup(await readFile(file, "utf8"));
+    rooms = backup.rooms;
+    feedback = backup.feedback ?? [];
   } else {
     const storage = await storageFromEnv();
     if (storage.kind !== "postgres") {
@@ -312,18 +341,34 @@ async function cli(): Promise<void> {
     }
     try {
       rooms = await storage.repo.readAll();
+      feedback = await storage.repo.readFeedback();
     } finally {
       await storage.repo.close?.();
     }
   }
 
   if (!code) {
+    if (args.includes("--feedback")) {
+      // Questionários de todas as salas, inclusive as já removidas da memória.
+      const codes = [...new Set(feedback.map((f) => f.roomCode))];
+      if (asJson) console.log(JSON.stringify(feedback, null, 2));
+      else for (const c of codes) console.log(`Sala ${c}\n${formatFeedback(feedback.filter((f) => f.roomCode === c))}\n`);
+      if (codes.length === 0) console.log("Nenhuma resposta ao questionário.");
+      return;
+    }
     console.log(formatRoomList(rooms));
-    console.log("\nuso: npm run report -- <CÓDIGO> [--json] [--file backup.json]");
+    console.log(`\nquestionários respondidos: ${feedback.length}`);
+    console.log("uso: npm run report -- <CÓDIGO> [--json] [--file backup.json]  ·  npm run report -- --feedback");
     return;
   }
+  const mine = feedback.filter((f) => f.roomCode === code);
   const room = rooms.find((r) => r.code === code);
   if (!room) {
+    if (mine.length > 0) {
+      console.log(`Sala ${code} já foi removida; só o questionário ficou guardado.\n`);
+      console.log(asJson ? JSON.stringify(mine, null, 2) : formatFeedback(mine));
+      return;
+    }
     console.error(`Sala ${code} não encontrada.`);
     process.exit(1);
   }
@@ -332,7 +377,7 @@ async function cli(): Promise<void> {
     console.log(`Sala ${code} ainda está no lobby: não há partida para analisar.`);
     return;
   }
-  console.log(asJson ? JSON.stringify(report, null, 2) : formatReport(report));
+  console.log(asJson ? JSON.stringify({ ...report, feedback: mine }, null, 2) : `${formatReport(report)}\n\n${formatFeedback(mine)}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

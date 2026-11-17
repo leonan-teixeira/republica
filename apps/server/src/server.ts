@@ -1,10 +1,11 @@
 import { createServer, type Server as HttpServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { performance } from "node:perf_hooks";
-import { DEFAULT_MATCH_CONFIG, type MatchConfig } from "@republica/config";
-import type { ErrorCode } from "@republica/contracts";
+import { DEFAULT_MATCH_CONFIG, GAME_MONTH_MS, type MatchConfig } from "@republica/config";
+import { FeedbackSubmitSchema, type ErrorCode } from "@republica/contracts";
 import {
   clockAnchor,
+  officeOf,
   isVisibleTo,
   defaultCommands,
   defaultScheduledHandlers,
@@ -312,6 +313,46 @@ export function createGameServer(options: GameServerOptions = {}) {
         chats.set(room.code, history);
         io.to(`room:${room.code}`).emit("chat.message", message);
         return { ok: true };
+      }),
+    );
+
+    /** Questionário de playtest: fora do estado do jogo, uma resposta por pessoa e partida (reenviar substitui). */
+    const myFeedback = async (room: Room, participantId: string) =>
+      (await repo.readFeedback()).find((f) => f.roomCode === room.code && f.matchId === room.match?.matchId && f.participantId === participantId) ?? null;
+
+    socket.on(
+      "feedback.submit",
+      handle(async (payload, session) => {
+        const { room, participantId } = need(session);
+        const m = room.match;
+        if (!m) throw new RoomError("MATCH_NOT_ACTIVE", "A partida ainda não começou.");
+        const parsed = FeedbackSubmitSchema.safeParse(payload);
+        if (!parsed.success) throw new RoomError("INVALID_PAYLOAD", "Respostas inválidas.");
+        const me = room.record.participants.find((p) => p.id === participantId);
+        if (!me || me.bot) throw new RoomError("FORBIDDEN", "Só jogadores respondem o questionário.");
+        await repo.saveFeedback({
+          roomCode: room.code,
+          matchId: m.matchId,
+          participantId,
+          displayName: me.displayName,
+          office: officeOf(m.world, participantId),
+          gameMonth: Math.round((m.clock.gameTimeMs / GAME_MONTH_MS) * 10) / 10,
+          answers: parsed.data.answers,
+          comment: parsed.data.comment,
+          submittedAt: wallNow(),
+        });
+        metrics.inc("feedback_submitted");
+        logger.log("info", "feedback.submitted", { room: roomRef(room.code), participant: participantId });
+        return { ok: true };
+      }),
+    );
+
+    socket.on(
+      "feedback.get",
+      handle(async (_payload, session) => {
+        const { room, participantId } = need(session);
+        const f = await myFeedback(room, participantId);
+        return { ok: true, feedback: f ? { answers: f.answers, comment: f.comment } : null };
       }),
     );
 

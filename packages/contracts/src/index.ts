@@ -70,3 +70,4 @@ export type PauseVotePayload = z.infer<typeof PauseVotePayloadSchema>;
 export * from "./population";
 export * from "./integrity";
 export * from "./election";
+export * from "./feedback";

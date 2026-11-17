@@ -1,6 +1,6 @@
 import { chmod, readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import type { RoomRecord, RoomRepository } from "./repository";
+import type { FeedbackRecord, RoomRecord, RoomRepository } from "./repository";
 import { storageFromEnv } from "./storage";
 
 export interface Backup {
@@ -8,6 +8,8 @@ export interface Backup {
   version: 1;
   exportedAt: string;
   rooms: RoomRecord[];
+  /** Questionários de playtest (ausente em backups antigos). */
+  feedback?: FeedbackRecord[];
 }
 
 /**
@@ -15,7 +17,7 @@ export interface Backup {
  * de token: trate-o como segredo. Para backup físico do PostgreSQL, use também `pg_dump`.
  */
 export async function exportBackup(repo: RoomRepository, now: () => Date = () => new Date()): Promise<Backup> {
-  return { format: "republica-backup", version: 1, exportedAt: now().toISOString(), rooms: await repo.readAll() };
+  return { format: "republica-backup", version: 1, exportedAt: now().toISOString(), rooms: await repo.readAll(), feedback: await repo.readFeedback() };
 }
 
 export function parseBackup(text: string): Backup {
@@ -44,6 +46,7 @@ export async function importBackup(repo: RoomRepository, backup: Backup): Promis
   const clash = backup.rooms.filter((r) => existing.has(r.code)).map((r) => r.code);
   if (clash.length > 0) throw new Error(`já existem salas com o mesmo código: ${clash.length}. Restaure num banco vazio.`);
   for (const room of backup.rooms) await repo.save(room);
+  for (const f of backup.feedback ?? []) await repo.saveFeedback(f);
   return backup.rooms.length;
 }
 

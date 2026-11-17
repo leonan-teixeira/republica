@@ -15,6 +15,7 @@ import { AlertsBar } from "./AlertsBar";
 import { Agenda } from "./Agenda";
 import { Chat } from "./Chat";
 import { Continuation } from "./Continuation";
+import { Feedback, type FeedbackApi } from "./Feedback";
 import { FinalSummary } from "./FinalSummary";
 import { Congress } from "./Congress";
 import { Election } from "./Election";
@@ -32,6 +33,7 @@ interface Props {
   onChat: (text: string) => Promise<boolean>;
   connection?: "connecting" | "online" | "offline";
   onLeave: () => void;
+  feedback: FeedbackApi;
 }
 
 /** Hora local só para animar o calendário; não decide nada. */
@@ -44,7 +46,7 @@ function useNow(intervalMs: number): number {
   return now;
 }
 
-export function GameScreen({ game, room, participantId, onCommand, chat, onChat, connection, onLeave }: Props) {
+export function GameScreen({ game, room, participantId, onCommand, chat, onChat, connection, onLeave, feedback }: Props) {
   const now = useNow(250);
   const names = useMemo(() => new Map(room.participants.map((p) => [p.id, p])), [room.participants]);
   const nameOf = (id: string) => names.get(id)?.displayName ?? "Jogador";
@@ -79,7 +81,7 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
   };
 
   if (session.ended) {
-    return <FinalSummary ended={session.ended} participantId={participantId} nameOf={nameOf} onLeave={onLeave} />;
+    return <FinalSummary ended={session.ended} participantId={participantId} nameOf={nameOf} onLeave={onLeave} feedback={feedback} />;
   }
 
   return (
@@ -215,6 +217,8 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
           )}
         </section>
       </div>
+
+      <Feedback api={feedback} />
 
       <button className="link" onClick={onLeave}>
         Sair da partida

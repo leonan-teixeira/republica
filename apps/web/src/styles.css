@@ -534,9 +534,75 @@ label.block {
   padding: 4px 6px;
   border-bottom: 1px solid var(--line);
 }
+/* Questionário do teste */
+.feedback {
+  padding-left: 20px;
+  margin: 8px 0;
+}
+.feedback > li {
+  margin-bottom: 12px;
+}
+.feedback p {
+  margin: 0 0 6px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.choice.on {
+  border-color: var(--accent);
+  background: var(--info-bg);
+  font-weight: 600;
+}
+.choice:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font: inherit;
+  padding: 8px 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.feedback-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+}
 /* Tabelas largas rolam dentro do próprio bloco no celular, sem empurrar a página. */
-.history {
+.history,
+.card.opinion {
   overflow-x: auto;
+}
+/* Itens de grid não crescem além da coluna por causa de conteúdo largo. */
+.card {
+  min-width: 0;
 }
 .table tr.mine {
   background: var(--info-bg);

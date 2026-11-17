@@ -20,8 +20,28 @@ export interface RoomRecord {
   match: MatchState | null;
 }
 
+/**
+ * Resposta ao questionário de playtest. Fica fora da sala: sobrevive à limpeza de salas antigas
+ * para o relatório poder ler depois. Uma por participante e partida (reenviar substitui).
+ */
+export interface FeedbackRecord {
+  roomCode: string;
+  matchId: string;
+  participantId: string;
+  displayName: string;
+  /** Cargo no momento da resposta, ou null. */
+  office: string | null;
+  /** Mês de jogo em que respondeu (a partida pode não ter terminado). */
+  gameMonth: number;
+  answers: Record<string, number>;
+  comment: string;
+  submittedAt: number;
+}
+
 export interface RoomRepository {
   save(room: RoomRecord): Promise<void>;
+  saveFeedback(feedback: FeedbackRecord): Promise<void>;
+  readFeedback(): Promise<FeedbackRecord[]>;
   /** Carrega tudo no início do processo e assume as salas (exclusividade). */
   loadAll(): Promise<RoomRecord[]>;
   /** Leitura sem assumir salas: backup e inspeção. */
@@ -52,5 +72,15 @@ export class InMemoryRoomRepository implements RoomRepository {
 
   async remove(code: string): Promise<void> {
     this.store.delete(code);
+  }
+
+  private readonly feedback = new Map<string, string>();
+
+  async saveFeedback(f: FeedbackRecord): Promise<void> {
+    this.feedback.set(`${f.roomCode}:${f.matchId}:${f.participantId}`, JSON.stringify(f));
+  }
+
+  async readFeedback(): Promise<FeedbackRecord[]> {
+    return [...this.feedback.values()].map((json) => JSON.parse(json) as FeedbackRecord).sort((a, b) => a.submittedAt - b.submittedAt);
   }
 }

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { GameScreen } from "./components/GameScreen";
 import { Home } from "./components/Home";
 import { Lobby } from "./components/Lobby";
@@ -5,6 +6,7 @@ import { useGame } from "./useGame";
 
 export function App() {
   const g = useGame();
+  const feedback = useMemo(() => ({ submit: g.submitFeedback, load: g.loadFeedback }), [g.submitFeedback, g.loadFeedback]);
 
   return (
     <div className="app">
@@ -33,6 +35,7 @@ export function App() {
           onChat={g.sendChat}
           connection={g.connection}
           onLeave={g.leave}
+          feedback={feedback}
         />
       ) : (
         <Lobby room={g.room} participantId={g.session.participantId} onStart={g.startMatch} onAddBot={g.addBot} onRemoveBot={g.removeBot} onLeave={g.leave} />

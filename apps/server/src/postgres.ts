@@ -1,6 +1,6 @@
 import type { GameEvent } from "@republica/contracts";
 import type { CommandReceipt, MatchState } from "@republica/engine";
-import type { RoomRecord, RoomRepository } from "./repository";
+import type { FeedbackRecord, RoomRecord, RoomRepository } from "./repository";
 
 /** O mínimo que o repositório usa de `pg`, para testar com pg-mem e usar `pg.Pool` de verdade. */
 export interface PgClientLike {
@@ -76,6 +76,19 @@ export const SCHEMA_SQL = [
     result jsonb not null,
     created_at timestamptz not null default now(),
     primary key (match_id, actor_participant_id, command_id)
+  )`,
+  // Questionário de playtest: não é apagado junto com a sala.
+  `create table if not exists feedback (
+    room_code text not null,
+    match_id text not null,
+    participant_id text not null,
+    display_name text not null,
+    office text,
+    game_month real not null,
+    answers jsonb not null,
+    comment text not null,
+    submitted_at bigint not null,
+    primary key (room_code, match_id, participant_id)
   )`,
 ];
 
@@ -279,6 +292,32 @@ export class PostgresRoomRepository implements RoomRepository {
       });
     }
     return out;
+  }
+
+  async saveFeedback(f: FeedbackRecord): Promise<void> {
+    await this.pool.query(
+      `insert into feedback (room_code, match_id, participant_id, display_name, office, game_month, answers, comment, submitted_at)
+       values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)
+       on conflict (room_code, match_id, participant_id) do update set display_name = $4, office = $5, game_month = $6, answers = $7::jsonb, comment = $8, submitted_at = $9`,
+      [f.roomCode, f.matchId, f.participantId, f.displayName, f.office, f.gameMonth, json(f.answers), f.comment, f.submittedAt],
+    );
+  }
+
+  async readFeedback(): Promise<FeedbackRecord[]> {
+    const rows = await this.pool.query(
+      `select room_code, match_id, participant_id, display_name, office, game_month, answers, comment, submitted_at from feedback order by submitted_at`,
+    );
+    return rows.rows.map((r) => ({
+      roomCode: r.room_code,
+      matchId: r.match_id,
+      participantId: r.participant_id,
+      displayName: r.display_name,
+      office: r.office ?? null,
+      gameMonth: num(r.game_month),
+      answers: typeof r.answers === "string" ? JSON.parse(r.answers) : r.answers,
+      comment: r.comment,
+      submittedAt: num(r.submitted_at),
+    }));
   }
 
   async remove(code: string): Promise<void> {

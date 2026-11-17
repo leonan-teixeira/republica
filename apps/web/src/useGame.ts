@@ -207,6 +207,33 @@ export function useGame() {
     socketRef.current?.disconnect().connect();
   }, [adopt]);
 
+  /** Questionário de playtest: ack simples, fora do estado do jogo. */
+  const submitFeedback = useCallback(async (answers: Record<string, number>, comment: string): Promise<boolean> => {
+    setError(null);
+    try {
+      const r = (await socketRef.current?.timeout(5000).emitWithAck("feedback.submit", { answers, comment })) as Ack | undefined;
+      if (r && !r.ok) {
+        setError(r.error.message);
+        return false;
+      }
+      return r !== undefined;
+    } catch {
+      setError("Sem resposta do servidor. Tente novamente.");
+      return false;
+    }
+  }, []);
+  const loadFeedback = useCallback(async (): Promise<{ answers: Record<string, number>; comment: string } | null> => {
+    try {
+      const r = (await socketRef.current?.timeout(5000).emitWithAck("feedback.get", {})) as
+        | { ok: true; feedback: { answers: Record<string, number>; comment: string } | null }
+        | { ok: false }
+        | undefined;
+      return r && r.ok ? r.feedback : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const dismissError = useCallback(() => setError(null), []);
-  return { game, room, session, connection, error, dismissError, createRoom, joinRoom, startMatch, addBot, removeBot, sendCommand, chat, sendChat, leave };
+  return { game, room, session, connection, error, dismissError, createRoom, joinRoom, startMatch, addBot, removeBot, sendCommand, chat, sendChat, leave, submitFeedback, loadFeedback };
 }

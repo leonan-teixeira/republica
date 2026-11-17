@@ -603,6 +603,14 @@ Migrações precisam ser explícitas.
 - Mede por jogador: ações próprias e do agente, maior tempo parado (meses de jogo), fração de meses com ação, cartas respondidas/expiradas, recusas por regra (recibos), assunções por ausência e aprovação (início, fim, mínimo, máximo). Na partida: movimentação de leis, crises, obras, cartas/crises novas por mês, pausas, continuidade e indicadores.
 - Recusas por formato inválido antes do handler não geram recibo e não entram na conta. Partidas anteriores a esta versão não têm `command.accepted`: o relatório avisa.
 
+## Questionário do teste
+
+- As 6 perguntas de 05-PLANO ("Primeiro teste com amigos") ficam em `FEEDBACK_QUESTIONS` (`@republica/contracts`), com opções fechadas, mais um comentário opcional de até 500 caracteres.
+- Não é estado de jogo: `feedback.submit { answers, comment }` e `feedback.get` (Socket.IO, fora de `game.command`). Uma resposta por participante e partida; reenviar substitui. Bots e quem não está na sala não respondem; só com partida iniciada.
+- Guardado em `feedback` (PostgreSQL), com sala, partida, nome, cargo e mês de jogo na hora da resposta. Não é apagado quando a sala é removida da memória, e entra no backup.
+- Interface: recolhido no fim da tela de jogo durante a partida e aberto no resumo final.
+- `npm run report -- <CÓDIGO>` mostra o questionário junto do relatório (ou só ele, se a sala já foi removida); `npm run report -- --feedback` lista todas as salas.
+
 ## Simulador de balanceamento
 
 - `npm run simulate -- [--runs 20] [--players 6] [--months 52] [--seed 1] [--json]` joga partidas inteiras só com bots, em memória (nada é salvo), e mostra média, mínimo e máximo de: tesouro (mínimo, fim, meses abaixo de 10), leis por desfecho, obras, crises, disputas eleitorais vencidas por jogador, influência, serviços, indicadores, objetivos cumpridos por tipo e veredito.

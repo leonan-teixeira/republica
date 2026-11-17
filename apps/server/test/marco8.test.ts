@@ -3,7 +3,7 @@ import { AGENTS, GAME_MONTH_MS } from "@republica/config";
 import { exportBackup, importBackup, parseBackup } from "../src/backup";
 import { consoleLogger, Metrics, roomRef, sanitize, type LogFields, type LogLevel, type Logger } from "../src/observability";
 import { PostgresRoomRepository } from "../src/postgres";
-import { InMemoryRoomRepository, type RoomRecord, type RoomRepository } from "../src/repository";
+import { InMemoryRoomRepository, type FeedbackRecord, type RoomRecord, type RoomRepository } from "../src/repository";
 import type { GameServer } from "../src/server";
 import { cmdId, connect, fakeClock, lobby, startServer, type TestClient } from "./helpers";
 import { newPool } from "./pgmem";
@@ -46,6 +46,12 @@ class FlakyRepo implements RoomRepository {
   }
   remove(code: string) {
     return this.inner.remove(code);
+  }
+  saveFeedback(f: FeedbackRecord) {
+    return this.inner.saveFeedback(f);
+  }
+  readFeedback() {
+    return this.inner.readFeedback();
   }
 }
 

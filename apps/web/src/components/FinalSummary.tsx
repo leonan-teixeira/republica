@@ -2,18 +2,20 @@ import { INDICATOR_LABELS, INDICATORS, OFFICE_LABELS, REGION_IDS, REGION_LABELS 
 import { SESSION } from "@republica/config";
 import { formatCredits } from "../lib/world";
 import { VERDICT_LABEL, type SessionView } from "../lib/session";
+import { Feedback, type FeedbackApi } from "./Feedback";
 
 interface Props {
   ended: NonNullable<SessionView["ended"]>;
   participantId: string;
   nameOf: (id: string) => string;
   onLeave: () => void;
+  feedback: FeedbackApi;
 }
 
 const fmt = (n: number): string => n.toFixed(1).replace(".", ",");
 
 /** Resumo final: resultado do país, pontuação e trajetória de cada personagem, e objetivos revelados. */
-export function FinalSummary({ ended, participantId, nameOf, onLeave }: Props) {
+export function FinalSummary({ ended, participantId, nameOf, onLeave, feedback }: Props) {
   const n = ended.national;
   const collapse = ended.reason === "COLLAPSE";
   return (
@@ -99,6 +101,8 @@ export function FinalSummary({ ended, participantId, nameOf, onLeave }: Props) {
           </tbody>
         </table>
       </section>
+
+      <Feedback api={feedback} open />
 
       <button className="primary" onClick={onLeave}>
         Sair da partida

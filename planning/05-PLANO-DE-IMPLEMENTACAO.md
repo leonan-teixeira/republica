@@ -175,6 +175,11 @@ Registrar:
 - Sensação de influência.
 - Vontade de continuar outro mandato.
 
+Ferramentas prontas:
+- `npm run report -- <CÓDIGO>` mede ritmo, ociosidade, cartas, leis, alertas e aprovação por jogador.
+- O questionário abaixo aparece no jogo (recolhido) e no resumo final; as respostas entram no mesmo relatório.
+- `npm run simulate` compara números antes e depois de um ajuste de balanceamento.
+
 Perguntas:
 1. Você entendeu o que podia fazer?
 2. Suas decisões fizeram diferença?
