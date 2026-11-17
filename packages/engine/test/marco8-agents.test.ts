@@ -84,7 +84,7 @@ describe("ausência e assunção por agente", () => {
   });
 
   it("reconexão devolve o cargo: o agente sai, avisa e o que ele já fez permanece", () => {
-    const { state: given, pid, cardId } = give(startAt(), "ECONOMY", "communication_accountability_v1");
+    const { state: given, pid, cardId } = give(startAt(), "PRESIDENT", "communication_accountability_v1");
     // Carta quase vencendo: o agente decide sozinho.
     let s = away(given, pid, 61);
     s = step(s, 2.5 * MONTH_REAL_MS);
@@ -114,7 +114,7 @@ describe("regras do agente", () => {
   });
 
   it("crise não espera o prazo, e o agente usa o mesmo pipeline com recibo e autoria do jogador", () => {
-    const { state, pid, cardId } = give(startAt(), "PUBLIC_SERVICES", "crisis_flood_v1");
+    const { state, pid, cardId } = give(startAt(), "PRESIDENT", "crisis_flood_v1");
     const crisis = { ...state, world: { ...state.world, crises: { ...state.world.crises } } };
     const s = withAgent(crisis, pid);
     const done = applyAgents(s, defaultCommands);
@@ -126,7 +126,7 @@ describe("regras do agente", () => {
   });
 
   it("recusa ofertas reservadas e nunca cria esquema", () => {
-    const { state, pid, cardId } = give(startAt(), "ECONOMY", "scheme_contract_kickback_v1");
+    const { state, pid, cardId } = give(startAt(), "PRESIDENT", "scheme_contract_kickback_v1");
     const near = step(withAgent(state, pid), 1.5 * MONTH_REAL_MS);
     const done = applyAgents(near, defaultCommands);
     expect(Object.keys(done.world.schemes)).toHaveLength(0);
@@ -135,7 +135,7 @@ describe("regras do agente", () => {
   });
 
   it("respeita o orçamento e as posições de trabalho: sem folga, não gasta", () => {
-    const { state, pid, cardId } = give(startAt(), "PUBLIC_SERVICES", "project_sanitation_v1");
+    const { state, pid, cardId } = give(startAt(), "PRESIDENT", "project_sanitation_v1");
     const poor = withAgent({ ...state, world: { ...state.world, treasury: 2_500 } }, pid); // 25 − 11 < reserva de 20
     const near = step(poor, 2.2 * MONTH_REAL_MS);
     const out = applyAgents({ ...near, world: { ...near.world, treasury: 2_500 } }, defaultCommands);
@@ -144,7 +144,7 @@ describe("regras do agente", () => {
     expect(Object.values(out.world.projects).filter((p) => p.definitionId === "project_sanitation_v1")).toHaveLength(0);
 
     const rich = withAgent({ ...state, world: { ...state.world, treasury: 10_000 } }, pid);
-    const busy = step({ ...rich, world: { ...rich.world, offices: { ...rich.world.offices, PUBLIC_SERVICES: { ...rich.world.offices.PUBLIC_SERVICES, busySlots: 2 } } } }, 2.2 * MONTH_REAL_MS);
+    const busy = step({ ...rich, world: { ...rich.world, offices: { ...rich.world.offices, PRESIDENT: { ...rich.world.offices.PRESIDENT, busySlots: 2 } } } }, 2.2 * MONTH_REAL_MS);
     const idle = applyAgents(busy, defaultCommands);
     expect(idle.world.cards[cardId]!.status).toBe("PENDING");
     // Nem tenta: não gasta comando nem enche o recibo com recusas.
@@ -198,7 +198,7 @@ describe("regras do agente", () => {
 
   it("a Câmara pauta o projeto perto do arquivamento; o Presidente sanciona com verba", () => {
     let s = startAt();
-    const eco = who(s, "ECONOMY");
+    const eco = who(s, "PRESIDENT");
     s = processCommand(s, eco, { commandId: "cmd-00000001", matchId: "m", type: "bill.propose", payload: { sector: "HEALTH", region: "NORTE", investment: 5, durationMonths: 3 } }, defaultCommands).state;
     const chamber = who(s, "CHAMBER");
     const early = withAgent(s, chamber);
@@ -231,7 +231,7 @@ describe("regras do agente", () => {
 
   it("é determinístico: mesma história, mesmas decisões", () => {
     const play = () => {
-      const { state, pid } = give(startAt(3), "ECONOMY", "project_digitalization_v1");
+      const { state, pid } = give(startAt(3), "PRESIDENT", "project_digitalization_v1");
       const s = applyAgents(step(withAgent({ ...state, world: { ...state.world, treasury: 9_000 } }, pid), 2.5 * MONTH_REAL_MS), defaultCommands);
       return JSON.stringify([ofType(s, "agent.acted").map((e) => e.payload), s.agentSeq, s.rng]);
     };

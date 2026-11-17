@@ -1,4 +1,4 @@
-import { CardDefinitionSchema, type CardDefinition } from "@republica/contracts";
+import { CardDefinitionSchema, GOVERNOR_OFFICES, type CardDefinition } from "@republica/contracts";
 import { DECK_CARDS } from "./deck";
 
 /**
@@ -157,7 +157,11 @@ const RAW_CARDS: unknown[] = [
 ];
 
 /** Valida o conteúdo ao carregar: carta inválida derruba o servidor cedo. */
-export const CARDS: readonly CardDefinition[] = [...RAW_CARDS, ...DECK_CARDS].map((c) => CardDefinitionSchema.parse(c));
+export const CARDS: readonly CardDefinition[] = [...RAW_CARDS, ...DECK_CARDS]
+  .map((c) => CardDefinitionSchema.parse(c))
+  // Governadores cuidam dos serviços da própria região: recebem as cartas regionais que iam ao
+  // Ministério de Serviços Públicos (hoje sempre com agente do governo), na região que governam.
+  .map((c) => (c.eligibleOffices.includes("PUBLIC_SERVICES") ? { ...c, eligibleOffices: [...c.eligibleOffices, ...GOVERNOR_OFFICES] } : c));
 
 const BY_ID = new Map(CARDS.map((c) => [c.id, c]));
 

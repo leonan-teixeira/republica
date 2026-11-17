@@ -95,7 +95,7 @@ describe("proposta clandestina", () => {
   });
 
   it("aceitar cria esquema privado, evidência só no servidor e ganho pessoal", () => {
-    const o = offer(startAt(1), "ECONOMY");
+    const o = offer(startAt(1), "PRESIDENT");
     const r = respond(o.state, o.pid, o.cardId, "accept");
     expect(r.result.error).toBeUndefined();
     const s = r.state;
@@ -126,7 +126,7 @@ describe("proposta clandestina", () => {
   });
 
   it("recusar ou deixar expirar não cria nada", () => {
-    const o = offer(startAt(1), "ECONOMY");
+    const o = offer(startAt(1), "PRESIDENT");
     const refused = respond(o.state, o.pid, o.cardId, "refuse").state;
     expect(Object.values(refused.world.schemes)).toHaveLength(0);
     expect(refused.world.characters[o.pid]!.personalFunds).toBe(0);
@@ -137,7 +137,7 @@ describe("proposta clandestina", () => {
   });
 
   it("denunciar rende confiança e influência e gera aviso anônimo", () => {
-    const o = offer(startAt(1), "ECONOMY");
+    const o = offer(startAt(1), "PRESIDENT");
     const s = respond(o.state, o.pid, o.cardId, "report").state;
     const me = s.world.characters[o.pid]!;
     expect(me.trust).toBe(50 + INTEGRITY.reportTrustGain);
@@ -149,14 +149,14 @@ describe("proposta clandestina", () => {
   });
 
   it("só o destinatário responde à carta", () => {
-    const o = offer(startAt(1), "ECONOMY");
+    const o = offer(startAt(1), "PRESIDENT");
     expect(code(respond(o.state, who(o.state, "CHAMBER"), o.cardId, "accept"))).toBe("FORBIDDEN");
   });
 });
 
 describe("descoberta com sorteio persistido", () => {
   const accepted = (seed: number) => {
-    const o = offer(startAt(seed), "ECONOMY");
+    const o = offer(startAt(seed), "PRESIDENT");
     return { ...o, state: respond(o.state, o.pid, o.cardId, "accept").state };
   };
 
@@ -174,7 +174,7 @@ describe("descoberta com sorteio persistido", () => {
 
     const investigated = {
       ...state,
-      world: { ...state.world, cases: { "case-1": { id: "case-1", schemeId: s1.id, targetParticipantId: pid, targetOffice: "ECONOMY", stage: "INVESTIGATION" } as CaseRecord } },
+      world: { ...state.world, cases: { "case-1": { id: "case-1", schemeId: s1.id, targetParticipantId: pid, targetOffice: "PRESIDENT", stage: "INVESTIGATION" } as CaseRecord } },
     } as MatchState;
     expect(discoveryRisk(investigated.world, s1)).toBe(20);
   });
@@ -189,7 +189,7 @@ describe("descoberta com sorteio persistido", () => {
     const s = found!;
     const e = ofType(s, "suspicion.raised")[0]!;
     expect(e.visibility).toBe("PUBLIC");
-    expect(e.payload).toMatchObject({ caseId: "case-1", targetOffice: "ECONOMY" });
+    expect(e.payload).toMatchObject({ caseId: "case-1", targetOffice: "PRESIDENT" });
     // Tudo o que foi publicado antes de uma eventual decisão.
     const decidedAt = ofType(s, "investigation.concluded")[0]?.sequence ?? Infinity;
     const publicText = JSON.stringify(s.events.filter((x) => x.sequence < decidedAt && x.visibility === "PUBLIC" && ["suspicion.raised", "investigation.opened", "evidence.revealed", "feed.created"].includes(x.type)));
@@ -221,7 +221,7 @@ describe("investigação", () => {
   }
 
   it("a presidência do STF abre a investigação; ela fica pública e agenda a decisão", () => {
-    const { state } = withSuspicion(startAt(1), "ECONOMY");
+    const { state } = withSuspicion(startAt(1), "PRESIDENT");
     const r = run(state, who(state, "COURT"), "investigation.open", { caseId: "case-1" });
     expect(r.result.error).toBeUndefined();
     expect(r.state.world.cases["case-1"]!.stage).toBe("INVESTIGATION");
@@ -233,14 +233,14 @@ describe("investigação", () => {
   });
 
   it("sem ação do STF, a suspeita vira investigação de ofício em 1 mês", () => {
-    const { state } = withSuspicion(startAt(1), "ECONOMY");
+    const { state } = withSuspicion(startAt(1), "PRESIDENT");
     const s = advance(state, 1.01);
     expect(s.world.cases["case-1"]!.stage).toBe("INVESTIGATION");
     expect(ofType(s, "investigation.opened")[0]!.payload).toMatchObject({ exOfficio: true, byParticipantId: null });
   });
 
   it("só o STF abre; impedido se o caso é dele; só na fase de suspeita", () => {
-    const { state } = withSuspicion(startAt(1), "ECONOMY");
+    const { state } = withSuspicion(startAt(1), "PRESIDENT");
     expect(code(run(state, who(state, "CHAMBER"), "investigation.open", { caseId: "case-1" }))).toBe("FORBIDDEN");
     expect(code(run(state, who(state, "COURT"), "investigation.open", { caseId: "nada" }))).toBe("INVALID_PAYLOAD");
     const own = withSuspicion(startAt(1), "COURT");
@@ -254,7 +254,7 @@ describe("investigação", () => {
 
 describe("colegiado e consequências", () => {
   const decide = (strength: number, vote?: "CONDEMN" | "ACQUIT") => {
-    const { state, pid } = withOpenCase(startAt(2), "ECONOMY", strength);
+    const { state, pid } = withOpenCase(startAt(2), "PRESIDENT", strength);
     let s = state;
     if (vote) {
       const r = run(s, who(s, "COURT"), "court.vote", { caseId: "case-1", vote });
@@ -277,7 +277,7 @@ describe("colegiado e consequências", () => {
     expect(decide(65).s.world.cases["case-1"]!.decision).toBe("ACQUITTED"); // sem voto: 2 de 5
     expect(decide(65, "ACQUIT").s.world.cases["case-1"]!.decision).toBe("ACQUITTED");
     expect(decide(65, "CONDEMN").s.world.cases["case-1"]!.decision).toBe("GUILTY"); // 3 de 5
-    const { state } = withOpenCase(startAt(2), "ECONOMY", 65);
+    const { state } = withOpenCase(startAt(2), "PRESIDENT", 65);
     expect(code(run(state, who(state, "COURT"), "court.vote", { caseId: "case-1", vote: "TALVEZ" }))).toBe("INVALID_PAYLOAD");
   });
 
@@ -304,13 +304,13 @@ describe("colegiado e consequências", () => {
     expect(ofType(s, "scheme.exposed")[0]).toMatchObject({ visibility: "PUBLIC", payload: { advantage: 400 } });
 
     // Participação continua: cargo mantido e ações liberadas.
-    expect(s.world.offices.ECONOMY.holder).toEqual({ kind: "HUMAN", participantId: pid });
+    expect(s.world.offices.PRESIDENT.holder).toEqual({ kind: "HUMAN", participantId: pid });
     const after = run(s, pid, "bill.propose", { sector: "HEALTH", region: "NORTE", investment: 5, durationMonths: 3 });
     expect(after.result.error).toBeUndefined();
   });
 
   it("o voto do STF fica reservado até a decisão e vale uma vez", () => {
-    const { state } = withOpenCase(startAt(2), "ECONOMY", 65);
+    const { state } = withOpenCase(startAt(2), "PRESIDENT", 65);
     const court = who(state, "COURT");
     const r = run(state, court, "court.vote", { caseId: "case-1", vote: "CONDEMN" });
     const rec = ofType(r.state, "court.vote_recorded")[0]!;
@@ -329,7 +329,7 @@ describe("colegiado e consequências", () => {
     const { s } = decide(85);
     const again = advanceQuiet(s, 6);
     expect(ofType(again, "investigation.concluded")).toHaveLength(1);
-    expect(again.world.characters[who(s, "ECONOMY")]!.trust).toBe(35);
+    expect(again.world.characters[who(s, "PRESIDENT")]!.trust).toBe(35);
   });
 });
 
@@ -337,7 +337,7 @@ describe("bordas do colegiado e da auditoria", () => {
   const closeEvent = { id: "x", dueAtGameTimeMs: 0, priority: 7, insertionSequence: 99, type: "case.close", payload: { caseId: "case-1" }, status: "PENDING" as const };
 
   it("condena com 4 votos virtuais quando a evidência atinge o último limiar", () => {
-    const { state } = withOpenCase(startAt(2), "ECONOMY", 85);
+    const { state } = withOpenCase(startAt(2), "PRESIDENT", 85);
     const s = advanceQuiet(state, 3.01);
     const votes = (ofType(s, "investigation.concluded")[0]!.payload as any).votes as { member: string; vote: string }[];
     expect(votes.filter((v) => v.member.startsWith("Membro virtual") && v.vote === "CONDEMN")).toHaveLength(4);
@@ -345,7 +345,7 @@ describe("bordas do colegiado e da auditoria", () => {
   });
 
   it("o evento de decisão não reaplica consequências se chegar duas vezes", () => {
-    const { state, pid } = withOpenCase(startAt(2), "ECONOMY", 85);
+    const { state, pid } = withOpenCase(startAt(2), "PRESIDENT", 85);
     const handler = defaultScheduledHandlers["case.close"]!;
     const first = handler(state, closeEvent);
     expect(first.events.some((e) => e.type === "investigation.concluded")).toBe(true);
@@ -355,7 +355,7 @@ describe("bordas do colegiado e da auditoria", () => {
   });
 
   it("esquema oculto não é sorteado enquanto o personagem tem caso em andamento", () => {
-    const { state, pid } = withOpenCase(startAt(2), "ECONOMY", 45);
+    const { state, pid } = withOpenCase(startAt(2), "PRESIDENT", 45);
     const hidden: Scheme = { id: "scheme-2", participantId: pid, cardId: "c", title: "t", advantage: 300, strength: 45, status: "HIDDEN", caseId: null, acceptedAtMs: 0 };
     const withHidden = { ...state, world: { ...state.world, counters: { ...state.world.counters, scheme: 2 }, schemes: { ...state.world.schemes, "scheme-2": hidden } } } as MatchState;
     const audit = defaultScheduledHandlers["integrity.audit"]!;

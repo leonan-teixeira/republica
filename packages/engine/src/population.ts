@@ -14,6 +14,7 @@ import {
 import { scheduleAt } from "./game";
 import { news } from "./news";
 import type { CommandHandler, EventDraft, MatchState, ScheduledHandler } from "./pipeline";
+import { taxConditionsPenalty } from "./taxes";
 import { clampIndicator, officeOf, type Bill, type Character, type PromiseRecord, type WorldState } from "./world";
 
 interface Out {
@@ -99,7 +100,9 @@ export function regionConditions(w: WorldState, region: RegionId): number {
 export function evaluation(w: WorldState, c: Character, region: RegionId): number {
   const results = clamp(50 + c.attributed[region] * POPULATION.attributedScale, 0, 100);
   const k = POPULATION.weights;
-  return k.conditions * regionConditions(w, region) + k.trust * c.trust + k.attributed * results;
+  // Impostos acima do neutro pesam nas condições percebidas (renda em todo o país; estadual na região).
+  const conditions = clamp(regionConditions(w, region) - taxConditionsPenalty(w, region), 0, 100);
+  return k.conditions * conditions + k.trust * c.trust + k.attributed * results;
 }
 
 export const overallApproval = (c: Character): number =>

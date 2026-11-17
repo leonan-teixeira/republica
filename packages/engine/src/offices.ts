@@ -1,9 +1,5 @@
-import type { Office } from "@republica/contracts";
+import { GOVERNOR_OFFICES, INSTITUTIONAL_OFFICES, OFFICES, type Office } from "@republica/contracts";
 import { shuffle, type RngState } from "./rng";
-
-const INSTITUTIONAL: readonly Office[] = ["PRESIDENT", "CHAMBER", "SENATE", "COURT"];
-const MINISTRIES: readonly Office[] = ["ECONOMY", "PUBLIC_SERVICES"];
-const ALL_OFFICES: readonly Office[] = [...INSTITUTIONAL, ...MINISTRIES];
 
 export type Occupant =
   | { readonly kind: "HUMAN"; readonly participantId: string; readonly characterId: string }
@@ -16,8 +12,9 @@ export interface OfficeAssignment {
 
 /**
  * Sorteio inicial de cargos (01-GAME-DESIGN, seção 3).
- * 4 humanos: cargos institucionais; 5-6: ministérios também recebem humanos.
- * Cargos restantes ficam com agentes virtuais. Todo cargo tem um ocupante.
+ * Os 4 cargos institucionais sempre têm jogadores; com 5 ou 6, governadores sorteados
+ * entre as 5 regiões recebem os demais. Ministérios ficam sempre com agentes do governo,
+ * assim como os governadores sem jogador. Todo cargo tem um ocupante.
  */
 export function assignOffices(
   participantIds: readonly string[],
@@ -28,9 +25,9 @@ export function assignOffices(
   if (new Set(participantIds).size !== n) throw new RangeError("duplicate participant id");
 
   let state = rng;
-  let ministries: Office[];
-  [ministries, state] = shuffle(MINISTRIES, state);
-  const pool = [...INSTITUTIONAL, ...ministries.slice(0, n - 4)];
+  let governors: Office[];
+  [governors, state] = shuffle(GOVERNOR_OFFICES, state);
+  const pool = [...INSTITUTIONAL_OFFICES, ...governors.slice(0, n - 4)];
 
   let drawn: Office[];
   [drawn, state] = shuffle(pool, state);
@@ -44,7 +41,7 @@ export function assignOffices(
     });
   });
 
-  const assignments = ALL_OFFICES.map((office): OfficeAssignment => ({
+  const assignments = OFFICES.map((office): OfficeAssignment => ({
     office,
     occupant: byOffice.get(office) ?? { kind: "VIRTUAL", characterId: `character:virtual:${office}` },
   }));

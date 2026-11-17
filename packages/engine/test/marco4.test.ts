@@ -111,7 +111,7 @@ describe("medidas agradam um perfil e desagradam outro", () => {
     // Procura semente em que o projeto de infraestrutura passa nas duas casas.
     const attempt = (seed: number) => {
       let s = startAt(seed);
-      s = run(s, who(s, "ECONOMY"), "bill.propose", { sector: "INFRASTRUCTURE", region: "CENTRO_OESTE", investment: 5, durationMonths: 3 }).state;
+      s = run(s, who(s, "PRESIDENT"), "bill.propose", { sector: "INFRASTRUCTURE", region: "CENTRO_OESTE", investment: 5, durationMonths: 3 }).state;
       s = run(s, who(s, "CHAMBER"), "bill.schedule", { billId: "bill-1" }).state;
       s = advance(s, 0.76);
       if (s.world.bills["bill-1"]!.stage !== "SENATE_REVIEW") return null;
@@ -255,7 +255,7 @@ describe("promessas", () => {
 
   it("promessa de lei: quebra quando o projeto é arquivado", () => {
     let s = startAt(2);
-    const eco = who(s, "ECONOMY");
+    const eco = who(s, "PRESIDENT");
     s = run(s, eco, "bill.propose", { sector: "HEALTH", region: "NORTE", investment: 5, durationMonths: 3 }).state;
     s = promise(s, eco, "bill-1", 6, "bill").state;
     s = advance(s, 2.01); // Câmara não pautou: arquivado
@@ -318,7 +318,14 @@ describe("reações e informação oculta", () => {
 
   it("sem fatos novos, a população não gera pesquisas repetitivas", () => {
     const s = advance(startAt(2), 24);
-    expect(ofType(s, "feed.created").filter((e) => (e.payload as any).source?.type === "population")).toHaveLength(0);
+    // O único fato contínuo sem jogadores é o investimento dos governos regionais virtuais.
+    // Toda reação publicada precisa vir depois de uma mudança real de serviços.
+    const reactions = ofType(s, "feed.created").filter((e) => (e.payload as any).source?.type === "population");
+    for (const r of reactions) {
+      expect(ofType(s, "region.updated").some((e) => e.sequence < r.sequence && (e.payload as any).cause?.type === "governor")).toBe(true);
+    }
+    // E não a cada mês: no máximo uma a cada dois meses por personagem.
+    expect(reactions.length).toBeLessThanOrEqual((24 / 2) * Object.keys(s.world.characters).length);
   });
 
   it("o feed e a população não revelam cartas privadas antes de o jogador agir", () => {

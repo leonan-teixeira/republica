@@ -1,9 +1,9 @@
-import { OFFICES, type GameEvent, type Office } from "@republica/contracts";
+import { OFFICE_LABELS, OFFICES, REGION_LABELS, type GameEvent, type GovernorOffice, type Office } from "@republica/contracts";
 
 export const OFFICE_INFO: Record<Office, { label: string; summary: string }> = {
   PRESIDENT: {
     label: "Presidente da República",
-    summary: "Define prioridades do governo, executa obras e sanciona ou veta os projetos aprovados pelo Congresso.",
+    summary: "Define os impostos federais, executa obras e sanciona ou veta os projetos aprovados pelo Congresso.",
   },
   CHAMBER: {
     label: "Presidente da Câmara",
@@ -25,6 +25,15 @@ export const OFFICE_INFO: Record<Office, { label: string; summary: string }> = {
     label: "Ministro de Serviços Públicos",
     summary: "Executa projetos sociais e de infraestrutura e responde a crises. Depende de orçamento e capacidade.",
   },
+  ...(Object.fromEntries(
+    (["NORTE", "NORDESTE", "CENTRO_OESTE", "SUDESTE", "SUL"] as const).map((r) => [
+      `GOVERNOR_${r}`,
+      {
+        label: OFFICE_LABELS[`GOVERNOR_${r}`],
+        summary: `Governa a região ${REGION_LABELS[r]}: define o imposto estadual, investe o caixa da região em serviços e responde às cartas regionais.`,
+      },
+    ]),
+  ) as Record<GovernorOffice, { label: string; summary: string }>),
 };
 
 export type OccupantView =

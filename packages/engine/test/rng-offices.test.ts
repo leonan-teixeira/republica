@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GOVERNOR_OFFICES, INSTITUTIONAL_OFFICES, MINISTRY_OFFICES, OFFICES, isGovernor } from "@republica/contracts";
 import { assignOffices } from "../src/offices";
 import { createRng, nextFloat, nextInt, shuffle } from "../src/rng";
 
@@ -50,25 +51,35 @@ describe("rng", () => {
 describe("sorteio de cargos", () => {
   const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
 
-  it("4 humanos: institucionais humanos, ministérios virtuais", () => {
-    const [a] = assignOffices(ids(4), createRng(5));
-    const human = a.filter((x) => x.occupant.kind === "HUMAN").map((x) => x.office).sort();
-    expect(human).toEqual(["CHAMBER", "COURT", "PRESIDENT", "SENATE"]);
-    expect(a.filter((x) => x.occupant.kind === "VIRTUAL")).toHaveLength(2);
+  const humanOffices = (n: number, seed: number) =>
+    assignOffices(ids(n), createRng(seed))[0].filter((x) => x.occupant.kind === "HUMAN").map((x) => x.office);
+
+  it("4 humanos: institucionais humanos; ministérios e governadores virtuais", () => {
+    expect(humanOffices(4, 5).sort()).toEqual(["CHAMBER", "COURT", "PRESIDENT", "SENATE"]);
+    expect(assignOffices(ids(4), createRng(5))[0].filter((x) => x.occupant.kind === "VIRTUAL")).toHaveLength(OFFICES.length - 4);
   });
 
-  it("5 humanos: um ministério humano; 6 humanos: todos humanos", () => {
-    const [five] = assignOffices(ids(5), createRng(5));
-    expect(five.filter((x) => x.occupant.kind === "HUMAN")).toHaveLength(5);
-    expect(five.filter((x) => x.occupant.kind === "VIRTUAL")).toHaveLength(1);
-    const [six] = assignOffices(ids(6), createRng(5));
-    expect(six.every((x) => x.occupant.kind === "HUMAN")).toBe(true);
+  it("5 e 6 humanos: institucionais mais governadores sorteados; ministérios sempre virtuais", () => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 40; seed++) {
+      for (const n of [5, 6]) {
+        const offices = humanOffices(n, seed);
+        expect(offices).toHaveLength(n);
+        for (const o of INSTITUTIONAL_OFFICES) expect(offices).toContain(o);
+        const govs = offices.filter((o) => isGovernor(o));
+        expect(govs).toHaveLength(n - 4);
+        govs.forEach((g) => seen.add(g));
+        for (const m of MINISTRY_OFFICES) expect(offices).not.toContain(m);
+      }
+    }
+    // O sorteio alcança todas as regiões.
+    expect(seen.size).toBe(GOVERNOR_OFFICES.length);
   });
 
   it("cada cargo tem um ocupante e cada humano um cargo", () => {
     for (let seed = 0; seed < 50; seed++) {
       const [a] = assignOffices(ids(6), createRng(seed));
-      expect(new Set(a.map((x) => x.office)).size).toBe(6);
+      expect(new Set(a.map((x) => x.office)).size).toBe(OFFICES.length);
       const humans = a.flatMap((x) => (x.occupant.kind === "HUMAN" ? [x.occupant.participantId] : []));
       expect(new Set(humans).size).toBe(6);
     }

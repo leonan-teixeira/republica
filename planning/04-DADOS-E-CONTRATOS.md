@@ -603,6 +603,16 @@ Migrações precisam ser explícitas.
 - Mede por jogador: ações próprias e do agente, maior tempo parado (meses de jogo), fração de meses com ação, cartas respondidas/expiradas, recusas por regra (recibos), assunções por ausência e aprovação (início, fim, mínimo, máximo). Na partida: movimentação de leis, crises, obras, cartas/crises novas por mês, pausas, continuidade e indicadores.
 - Recusas por formato inválido antes do handler não geram recibo e não entram na conta. Partidas anteriores a esta versão não têm `command.accepted`: o relatório avisa.
 
+## Partidos, impostos e governadores
+
+- Cargos: `OFFICES` ganhou `GOVERNOR_NORTE`, `GOVERNOR_NORDESTE`, `GOVERNOR_CENTRO_OESTE`, `GOVERNOR_SUDESTE`, `GOVERNOR_SUL`. `PLAYABLE_OFFICES` = institucionais + governadores (os únicos sorteados para jogadores e disputados na eleição). Ministérios (`MINISTRY_OFFICES`) ficam sempre virtuais e não aceitam candidatura.
+- Lobby (Socket.IO, só em `LOBBY`): `party.create { sigla, opposition }` (cria e entra), `party.join { partyId }`, `party.leave`. Sigla normalizada em maiúsculas, 2 a 6 letras/números, única na sala, partidos reais recusados (`REAL_PARTY_SIGLAS`). Partido sem membros some. `RoomView.parties` e `participants[].partyId`. PostgreSQL: `rooms.parties jsonb`, `participants.party_id`.
+- Início: `startMatch({ parties })` grava `world.parties` e `characters[].partyId`, e emite `parties.formed` (público). Bots sem partido entram num partido sorteado.
+- Comandos: `tax.set { tax: INCOME | CONSUMPTION | CORPORATE, level: 0..3 }` (só Presidência), `governor.tax { level }` e `governor.invest { credits: 1..5 }` (só o Governador da região). Eventos públicos: `tax.changed`, `regional_tax.changed`, `regional.invested`, `regions.monthly` (receita e caixa de cada região, no fechamento do mês). `economy.monthly` ganhou `taxRevenue`.
+- Estado: `world.taxes { levels, changedAtMs }` e `world.regionalTaxes[região] { level, treasury, changedAtMs }`. Ausentes em partidas antigas: valem os níveis neutros e caixa zero.
+- Cartas: quem recebia carta de Serviços Públicos agora inclui os governadores, sempre na própria região; carta de crise só vai ao governador da região atingida.
+- Bots: Presidência sobe o imposto de renda com o tesouro abaixo de 15 e volta ao moderado acima de 60; Governador investe o caixa assim que junta 2 créditos. O agente de jogador ausente não mexe em impostos.
+
 ## Questionário do teste
 
 - As 6 perguntas de 05-PLANO ("Primeiro teste com amigos") ficam em `FEEDBACK_QUESTIONS` (`@republica/contracts`), com opções fechadas, mais um comentário opcional de até 500 caracteres.

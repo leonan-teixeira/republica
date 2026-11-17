@@ -1,6 +1,8 @@
-import { AGENTS, ECONOMY, GAME_MONTH_MS, toCents } from "@republica/config";
+import { AGENTS, ECONOMY, GAME_MONTH_MS, TAXES, toCents } from "@republica/config";
 import { getCard } from "@republica/content";
-import { FINAL_STAGES, PROPOSER_OFFICES, REGION_IDS, SECTORS, type CardOption } from "@republica/contracts";
+import { FINAL_STAGES, GOVERNOR_REGION, PROPOSER_OFFICES, REGION_IDS, SECTORS, isGovernor, type CardOption } from "@republica/contracts";
+import { regionalTaxesOf } from "./governors";
+import { taxesOf } from "./taxes";
 import { appendEvents, processCommand, type CommandRegistry, type EventDraft, type MatchState } from "./pipeline";
 import { officeOf, type CardInstance, type WorldState } from "./world";
 
@@ -160,6 +162,35 @@ function botProposal(state: MatchState, pid: string): Decision | null {
   };
 }
 
+/**
+ * Só bots mexem em impostos e no caixa regional (política, não "o essencial" do agente de ausente).
+ * Presidência: sobe o imposto de renda com o tesouro apertado e volta ao neutro com folga.
+ * Governador: investe o caixa da região assim que junta 2 créditos.
+ */
+function botTaxDecisions(state: MatchState, pid: string): Decision[] {
+  const w = state.world;
+  const office = officeOf(w, pid);
+  const out: Decision[] = [];
+  if (office === "PRESIDENT") {
+    const t = taxesOf(w);
+    const last = t.changedAtMs.INCOME;
+    const ready = last === undefined || state.clock.gameTimeMs - last >= TAXES.changeCooldownMonths * GAME_MONTH_MS;
+    const tight = w.treasury < toCents(AGENTS.treasuryReserveCredits * 0.75);
+    const loose = w.treasury > toCents(AGENTS.treasuryReserveCredits * 3);
+    if (ready && tight && t.levels.INCOME < TAXES.defaultLevel + 1) {
+      out.push({ type: "tax.set", payload: { tax: "INCOME", level: TAXES.defaultLevel + 1 }, summary: "subiu o imposto de renda com o tesouro apertado" });
+    } else if (ready && loose && t.levels.INCOME > TAXES.defaultLevel) {
+      out.push({ type: "tax.set", payload: { tax: "INCOME", level: TAXES.defaultLevel }, summary: "voltou o imposto de renda ao nível moderado" });
+    }
+  }
+  if (isGovernor(office)) {
+    const cash = regionalTaxesOf(w)[GOVERNOR_REGION[office]].treasury;
+    const credits = Math.min(TAXES.state.maxInvestCredits, Math.floor(cash / 100));
+    if (credits >= 2) out.push({ type: "governor.invest", payload: { credits }, summary: `investiu ${credits} créditos do caixa regional em serviços` });
+  }
+  return out;
+}
+
 /** Decisões pendentes do agente que age em nome de `pid`, em ordem de prazo. */
 export function agentDecisions(state: MatchState, pid: string): Decision[] {
   const w = state.world;
@@ -200,6 +231,7 @@ export function agentDecisions(state: MatchState, pid: string): Decision[] {
   if (isBot) {
     const proposal = botProposal(state, pid);
     if (proposal) out.push(proposal);
+    out.push(...botTaxDecisions(state, pid));
   }
   if (office === "PRESIDENT") {
     for (const b of bills) {

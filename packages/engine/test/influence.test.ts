@@ -87,7 +87,7 @@ describe("ganhos por entregar", () => {
   it("lei sancionada: +3 para o autor, na hora", () => {
     const passes = (seed: number) => {
       let s = start(seed);
-      let r = run(s, who(s, "ECONOMY"), "bill.propose", { sector: "HEALTH", region: "CENTRO_OESTE", investment: 5, durationMonths: 6 });
+      let r = run(s, who(s, "PRESIDENT"), "bill.propose", { sector: "HEALTH", region: "CENTRO_OESTE", investment: 5, durationMonths: 6 });
       r = run(r.state, who(r.state, "CHAMBER"), "bill.schedule", { billId: "bill-1" });
       s = advance(r.state, LEGISLATION.voteWindowMonths + 0.01);
       if (s.world.bills["bill-1"]!.stage !== "SENATE_REVIEW") return null;
@@ -97,7 +97,7 @@ describe("ganhos por entregar", () => {
     let s: MatchState | null = null;
     for (let seed = 1; seed <= 300 && !s; seed++) s = passes(seed);
     expect(s).not.toBeNull();
-    const author = who(s!, "ECONOMY");
+    const author = who(s!, "PRESIDENT");
     const r = run(s!, who(s!, "PRESIDENT"), "bill.sanction", { billId: "bill-1" });
     expect(r.result.error).toBeUndefined();
     expect(inf(r.state, author) - inf(s!, author)).toBe(INFLUENCE.billSanctionedAuthor);

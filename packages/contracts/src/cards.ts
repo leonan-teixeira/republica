@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { OfficeSchema, type Office } from "./offices";
+import { OfficeSchema, type GovernorOffice, type Office } from "./offices";
 import { INDICATORS } from "./population";
 
 export const REGION_IDS = ["NORTE", "NORDESTE", "CENTRO_OESTE", "SUDESTE", "SUL"] as const;
@@ -21,7 +21,25 @@ export const OFFICE_LABELS: Record<Office, string> = {
   COURT: "Presidente do STF",
   ECONOMY: "Ministro da Economia",
   PUBLIC_SERVICES: "Ministro de Serviços Públicos",
+  GOVERNOR_NORTE: "Governador do Norte",
+  GOVERNOR_NORDESTE: "Governador do Nordeste",
+  GOVERNOR_CENTRO_OESTE: "Governador do Centro-Oeste",
+  GOVERNOR_SUDESTE: "Governador do Sudeste",
+  GOVERNOR_SUL: "Governador do Sul",
 };
+
+/** Região governada por cada governador. */
+export const GOVERNOR_REGION: Record<GovernorOffice, RegionId> = {
+  GOVERNOR_NORTE: "NORTE",
+  GOVERNOR_NORDESTE: "NORDESTE",
+  GOVERNOR_CENTRO_OESTE: "CENTRO_OESTE",
+  GOVERNOR_SUDESTE: "SUDESTE",
+  GOVERNOR_SUL: "SUL",
+};
+export const governorOf = (region: RegionId): GovernorOffice => `GOVERNOR_${region}` as GovernorOffice;
+
+export const GovernorTaxPayloadSchema = z.strictObject({ level: z.number().int().min(0).max(3) });
+export const GovernorInvestPayloadSchema = z.strictObject({ credits: z.number().int().min(1).max(5) });
 
 export const CARD_CATEGORIES = ["PROJECT", "CRISIS", "INVESTMENT", "ARTICULATION", "OVERSIGHT", "SCHEME", "COMMUNICATION"] as const;
 export const CardCategorySchema = z.enum(CARD_CATEGORIES);

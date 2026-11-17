@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { GOVERNOR_OFFICES } from "@republica/contracts";
 import { InMemoryRoomRepository } from "../src/repository";
 import { cmdId, connect, fakeClock, lobby, startServer, type TestClient } from "./helpers";
 import type { GameServer } from "../src/server";
@@ -78,7 +79,7 @@ describe("sala e início", () => {
     const { clients: cs } = await game(4);
     const updates = await Promise.all(cs.map((c) => c.waitFor("game.update", (u) => u.events.some((e: any) => e.type === "match.started"))));
     const sets = updates.map((u) => officesOf(u.events));
-    expect(sets[0]).toHaveLength(6);
+    expect(sets[0]).toHaveLength(11);
     for (const s of sets) expect(s).toEqual(sets[0]);
 
     const clocks = await Promise.all(cs.map((c) => c.waitFor("game.clock")));
@@ -267,7 +268,8 @@ describe("marco 2: decisão completa pela rede", () => {
 
     const idx = (office: string) => sessions.findIndex((s) => s.participantId === holderOf(room, office));
     const a = idx("PRESIDENT");
-    const b = idx("PUBLIC_SERVICES");
+    const gov = GOVERNOR_OFFICES.find((o) => room.match!.world.offices[o].holder.kind === "HUMAN")!;
+    const b = idx(gov);
     const send = (i: number, office: string) =>
       cs[i]!.emit("game.command", {
         commandId: cmdId(),
@@ -276,7 +278,7 @@ describe("marco 2: decisão completa pela rede", () => {
         payload: { cardId: myCard(room, holderOf(room, office), "project_regional_hospital_v1").id, optionId: "build" },
       });
 
-    const results = await Promise.all([send(a, "PRESIDENT"), send(b, "PUBLIC_SERVICES")]);
+    const results = await Promise.all([send(a, "PRESIDENT"), send(b, gov)]);
     const accepted = results.filter((r) => r.accepted);
     const rejected = results.filter((r) => !r.accepted);
     expect(accepted).toHaveLength(1);
@@ -350,7 +352,7 @@ describe("marco 3: tramitação pela rede", () => {
   it("três protocolos simultâneos do mesmo autor: só dois cabem no limite, e todos veem a autoria", async () => {
     const clock = fakeClock();
     const { clients: cs, sessions, room } = await game(6, { monotonicNow: clock.now });
-    const eco = holderOf(room, "ECONOMY");
+    const eco = holderOf(room, "PRESIDENT");
     const i = sessions.findIndex((s) => s.participantId === eco);
     const send = () =>
       cs[i]!.emit("game.command", { commandId: cmdId(), matchId: room.match!.matchId, type: "bill.propose", payload: bill });
@@ -375,7 +377,7 @@ describe("marco 3: tramitação pela rede", () => {
     const cmd = (c: TestClient, type: string, payload: unknown) =>
       c.emit("game.command", { commandId: cmdId(), matchId: room.match!.matchId, type, payload });
 
-    expect((await cmd(as("ECONOMY"), "bill.propose", bill)).accepted).toBe(true);
+    expect((await cmd(as("PRESIDENT"), "bill.propose", bill)).accepted).toBe(true);
     expect((await cmd(as("SENATE"), "bill.schedule", { billId: "bill-1" })).error.code).toBe("FORBIDDEN");
     expect((await cmd(as("CHAMBER"), "bill.schedule", { billId: "bill-1" })).accepted).toBe(true);
 

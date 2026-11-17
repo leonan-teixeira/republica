@@ -93,7 +93,7 @@ describe("pausa e prazos", () => {
 
   it("voto recebido no instante exato do encerramento é recusado", () => {
     let s = startAt(1);
-    const eco = (s.world.offices.ECONOMY.holder as { participantId: string }).participantId;
+    const eco = (s.world.offices.PRESIDENT.holder as { participantId: string }).participantId;
     const chamber = (s.world.offices.CHAMBER.holder as { participantId: string }).participantId;
     const run = (st: MatchState, who: string, type: string, payload: unknown) =>
       processCommand(st, who, { commandId: `c-${Math.random().toString(16).slice(2)}-${type}`, matchId: "m", type, payload }, defaultCommands);
@@ -178,6 +178,9 @@ describe("autorização de todos os comandos", () => {
     "election.register": { office: "SENATE" },
     "campaign.act": { action: "MEDIA" },
     "continuation.vote": { end: true },
+    "tax.set": { tax: "INCOME", level: 2 },
+    "governor.tax": { level: 2 },
+    "governor.invest": { credits: 1 },
   };
 
   it("quem não é jogador da partida não consegue executar nenhum comando", () => {
@@ -195,13 +198,17 @@ describe("autorização de todos os comandos", () => {
     const run = (who: string, type: string, payload: unknown) =>
       processCommand(s, who, { commandId: `cmd-${who}-${type}-9`, matchId: "m", type, payload }, defaultCommands);
     const holder = (o: (typeof OFFICES)[number]) => (s.world.offices[o].holder as { participantId: string }).participantId;
-    s = processCommand(s, holder("ECONOMY"), { commandId: "cmd-prop-0001", matchId: "m", type: "bill.propose", payload: payloads["bill.propose"] }, defaultCommands).state;
+    s = processCommand(s, holder("PRESIDENT"), { commandId: "cmd-prop-0001", matchId: "m", type: "bill.propose", payload: payloads["bill.propose"] }, defaultCommands).state;
     expect(run(holder("COURT"), "bill.propose", payloads["bill.propose"]).result.error!.code).toBe("FORBIDDEN");
     expect(run(holder("SENATE"), "bill.schedule", payloads["bill.schedule"]).result.error!.code).toBe("FORBIDDEN");
-    expect(run(holder("ECONOMY"), "bill.schedule", payloads["bill.schedule"]).result.error!.code).toBe("FORBIDDEN");
+    expect(run(holder("PRESIDENT"), "bill.schedule", payloads["bill.schedule"]).result.error!.code).toBe("FORBIDDEN");
     expect(run(holder("CHAMBER"), "bill.sanction", payloads["bill.sanction"]).result.accepted).toBe(false);
     expect(run(holder("CHAMBER"), "investigation.open", payloads["investigation.open"]).result.accepted).toBe(false);
-    expect(run(holder("ECONOMY"), "court.vote", payloads["court.vote"]).result.accepted).toBe(false);
+    expect(run(holder("PRESIDENT"), "court.vote", payloads["court.vote"]).result.accepted).toBe(false);
     expect(run(holder("PRESIDENT"), "campaign.act", payloads["campaign.act"]).result.accepted).toBe(false);
+    // Impostos: federal só a Presidência; estadual e caixa da região só o Governador.
+    expect(run(holder("CHAMBER"), "tax.set", payloads["tax.set"]).result.error!.code).toBe("FORBIDDEN");
+    expect(run(holder("PRESIDENT"), "governor.tax", payloads["governor.tax"]).result.error!.code).toBe("FORBIDDEN");
+    expect(run(holder("SENATE"), "governor.invest", payloads["governor.invest"]).result.error!.code).toBe("FORBIDDEN");
   });
 });

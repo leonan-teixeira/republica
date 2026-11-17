@@ -72,3 +72,4 @@ export * from "./integrity";
 export * from "./election";
 export * from "./feedback";
 export * from "./parties";
+export * from "./taxes";

@@ -207,6 +207,33 @@ export const AGENTS = {
   botProposeEveryMonths: 4,
 } as const;
 
+/**
+ * Impostos (federais pela Presidência; estadual pelo Governador). Níveis 0 a 3; o nível 1 é neutro.
+ * Cada nível acima de 1 rende mais e cobra um efeito; abaixo, rende menos e alivia.
+ */
+export const TAXES = {
+  defaultLevel: 1,
+  /** Meses de jogo entre duas mudanças do mesmo imposto (evita vai e vem). */
+  changeCooldownMonths: 3,
+  income: { revenuePerLevelCredits: 2, conditionsPerLevel: 3 },
+  consumption: { revenuePerLevelCredits: 2, costOfLivingPerLevelPerMonth: 0.3 },
+  corporate: { revenuePerLevelCredits: 2, activityPerLevelPerMonth: 0.3, employmentPerLevelPerMonth: 0.2 },
+  state: {
+    /** Receita mensal da região no nível neutro e por nível acima/abaixo, em créditos. */
+    baseRevenueCredits: 0.5,
+    revenuePerLevelCredits: 0.5,
+    /** Pontos de serviço público por crédito investido pelo Governador. */
+    servicesPerCredit: 0.25,
+    /** Governo regional sem jogador (agente) investe o caixa quando junta este valor. */
+    virtualInvestAtCredits: 4,
+    /** Avaliação local e custo de vida (nacional, dividido pelas regiões) por nível acima do neutro. */
+    conditionsPerLevel: 3,
+    costOfLivingPerLevelPerMonth: 0.06,
+    /** Maior investimento de uma vez, em créditos. */
+    maxInvestCredits: 5,
+  },
+} as const;
+
 /** Fim de sessão (02-SISTEMAS, seção 15). */
 export const SESSION = {
   score: { contribution: 0.4, trust: 0.25, objective: 0.2, trajectory: 0.15 },
@@ -216,7 +243,8 @@ export const SESSION = {
   /** Votação da sala ao fim do mandato, antes de continuar por padrão. */
   continuationVoteMonths: 2,
   /** Ver objetivos: progresso de 0 a 100 em relação a estas metas. */
-  objectives: { servicesTarget: 65, infrastructureTarget: 2, influenceTarget: 70, clandestineTargetCredits: 8 },
+  // Meta de serviços recalibrada com governadores (investimento regional): ver `npm run simulate`.
+  objectives: { servicesTarget: 75, infrastructureTarget: 2, influenceTarget: 70, clandestineTargetCredits: 8 },
 } as const;
 
 /** Roteiro da demonstração do Marco 2. */

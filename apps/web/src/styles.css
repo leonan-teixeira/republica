@@ -534,6 +534,24 @@ label.block {
   padding: 4px 6px;
   border-bottom: 1px solid var(--line);
 }
+/* Impostos */
+.tax-list > li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.tax-list p {
+  margin: 2px 0 6px;
+}
+button.choice {
+  background: transparent;
+  color: var(--text);
+}
+button.choice:disabled:not(.on) {
+  opacity: 0.45;
+}
+.governor-actions {
+  margin-top: 12px;
+}
 /* Partidos */
 .chip-governing {
   background: var(--info-bg);

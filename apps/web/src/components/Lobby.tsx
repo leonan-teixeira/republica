@@ -75,7 +75,10 @@ export function Lobby({ room, participantId, onStart, onAddBot, onRemoveBot, onL
                 Faltam {missing} {missing === 1 ? "jogador" : "jogadores"} para começar. Chame amigos ou adicione bots.
               </p>
             )}
-            {count === 4 && <p className="muted">Com 4 pessoas, os dois ministérios ficam com agentes do governo.</p>}
+            <p className="muted small">
+              Presidência, Câmara, Senado e STF sempre têm jogadores. Com 5 ou 6, os demais governam regiões sorteadas. Ministérios e governos sem
+              jogador ficam com agentes do governo.
+            </p>
           </>
         ) : (
           <p className="muted">Aguardando o anfitrião iniciar a partida.</p>

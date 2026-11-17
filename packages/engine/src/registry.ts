@@ -7,6 +7,8 @@ import { pauseVoteHandler } from "./pause";
 import type { CommandHandler, CommandRegistry, ScheduledHandler, ScheduledRegistry } from "./pipeline";
 import { sessionCommands, sessionScheduled } from "./summary";
 import { populationCommands, populationScheduled, settlePromises } from "./population";
+import { governorCommands } from "./governors";
+import { taxCommands } from "./taxes";
 
 /**
  * Depois de qualquer comando ou evento agendado, resolve promessas cujo fato se
@@ -49,6 +51,8 @@ export const defaultCommands: CommandRegistry = {
     ...integrityCommands,
     ...electionCommands,
     ...sessionCommands,
+    ...taxCommands,
+    ...governorCommands,
   }),
 };
 

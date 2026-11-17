@@ -44,7 +44,7 @@ const propose = (s: MatchState, office: Office, t: Terms, extra: Partial<BillPro
 
 /** Protocola, pauta na Câmara (com apoio opcional) e fecha a votação. */
 function throughChamber(s: MatchState, t: Terms, support = false) {
-  let r = propose(s, "ECONOMY", t);
+  let r = propose(s, "PRESIDENT", t);
   expect(r.result.error).toBeUndefined();
   r = run(r.state, who(r.state, "CHAMBER"), "bill.schedule", { billId: "bill-1" });
   expect(r.result.error).toBeUndefined();
@@ -77,19 +77,19 @@ const start = (seed = SEED): MatchState => startAt(seed);
 describe("protocolo", () => {
   it("protocola com estrutura fixa, autoria pública e prazo de pauta", () => {
     const s = start();
-    const r = propose(s, "ECONOMY", passesBoth, { justification: "Texto livre só informa." });
+    const r = propose(s, "PRESIDENT", passesBoth, { justification: "Texto livre só informa." });
     expect(r.result.accepted).toBe(true);
     const b = bill(r.state);
-    expect(b).toMatchObject({ stage: "CHAMBER_AGENDA", authorParticipantId: who(s, "ECONOMY"), authorOffice: "ECONOMY", version: 1 });
+    expect(b).toMatchObject({ stage: "CHAMBER_AGENDA", authorParticipantId: who(s, "PRESIDENT"), authorOffice: "PRESIDENT", version: 1 });
     const ev = ofType(r.state, "bill.proposed")[0]!;
     expect(ev.visibility).toBe("PUBLIC");
-    expect(ev.payload).toMatchObject({ billId: "bill-1", authorOffice: "ECONOMY", stage: "CHAMBER_AGENDA" });
+    expect(ev.payload).toMatchObject({ billId: "bill-1", authorOffice: "PRESIDENT", stage: "CHAMBER_AGENDA" });
     expect((ev.payload as any).deadlineAtGameTimeMs - ev.gameTimeMs).toBe(LEGISLATION.agendaDeadlineMonths * GAME_MONTH_MS);
   });
 
   it("rejeita valores fora das opções e texto livre como efeito", () => {
     const s = start();
-    const me = who(s, "ECONOMY");
+    const me = who(s, "PRESIDENT");
     expect(code(run(s, me, "bill.propose", { ...passesBoth, durationMonths: 6, investment: 7 }))).toBe("INVALID_PAYLOAD");
     expect(code(run(s, me, "bill.propose", { ...passesBoth, durationMonths: 6, effect: "treasury+1000" }))).toBe("INVALID_PAYLOAD");
     expect(code(run(s, me, "bill.propose", { ...passesBoth, durationMonths: 6, justification: "x".repeat(281) }))).toBe("INVALID_PAYLOAD");
@@ -98,8 +98,8 @@ describe("protocolo", () => {
   it("STF não protocola, e há limite de projetos abertos por autor", () => {
     let s = start();
     expect(code(propose(s, "COURT", passesBoth))).toBe("FORBIDDEN");
-    for (let i = 0; i < LEGISLATION.maxOpenBillsPerAuthor; i++) s = propose(s, "ECONOMY", passesBoth).state;
-    const r = propose(s, "ECONOMY", passesBoth);
+    for (let i = 0; i < LEGISLATION.maxOpenBillsPerAuthor; i++) s = propose(s, "PRESIDENT", passesBoth).state;
+    const r = propose(s, "PRESIDENT", passesBoth);
     expect(code(r)).toBe("INVALID_TRANSITION");
     expect(r.result.error!.message).toContain("limite");
   });
@@ -139,7 +139,7 @@ describe("fluxo completo", () => {
     // A cadeia de autoria permanece: quem propôs aparece no efeito.
     const upd = ofType(s, "region.updated").filter((e) => (e.payload as any).cause?.type === "bill");
     expect(upd).toHaveLength(1);
-    expect(upd[0]!.payload).toMatchObject({ authorParticipantId: who(s, "ECONOMY"), delta: gain });
+    expect(upd[0]!.payload).toMatchObject({ authorParticipantId: who(s, "PRESIDENT"), delta: gain });
   });
 
   it("conclusão do programa roda uma única vez, mesmo se o evento chegar duas vezes", () => {
@@ -157,7 +157,7 @@ describe("fluxo completo", () => {
 
   it("o resto do jogo continua durante a tramitação", () => {
     let s = start();
-    s = propose(s, "ECONOMY", passesBoth).state;
+    s = propose(s, "PRESIDENT", passesBoth).state;
     const monthlyBefore = ofType(s, "economy.monthly").length;
     s = advance(s, 1.5);
     expect(ofType(s, "economy.monthly").length).toBeGreaterThan(monthlyBefore);
@@ -168,7 +168,7 @@ describe("fluxo completo", () => {
 describe("bancadas e presidência da casa", () => {
   it("votos vêm das bancadas: projeto sem apoio é rejeitado mesmo com apoio público da presidência", () => {
     let s = startAt(REJECT_SEED);
-    s = propose(s, "ECONOMY", NO_SUPPORT).state;
+    s = propose(s, "PRESIDENT", NO_SUPPORT).state;
     s = run(s, who(s, "CHAMBER"), "bill.schedule", { billId: "bill-1" }).state;
     const sup = run(s, who(s, "CHAMBER"), "bill.support", { billId: "bill-1" });
     expect(sup.result.error).toBeUndefined();
@@ -183,7 +183,7 @@ describe("bancadas e presidência da casa", () => {
 
   it("apoio público só vale uma vez, só da presidência da casa e só durante a votação", () => {
     let s = start();
-    s = propose(s, "ECONOMY", passesBoth).state;
+    s = propose(s, "PRESIDENT", passesBoth).state;
     expect(code(run(s, who(s, "CHAMBER"), "bill.support", { billId: "bill-1" }))).toBe("INVALID_TRANSITION");
     s = run(s, who(s, "CHAMBER"), "bill.schedule", { billId: "bill-1" }).state;
     expect(code(run(s, who(s, "SENATE"), "bill.support", { billId: "bill-1" }))).toBe("FORBIDDEN");
@@ -195,10 +195,10 @@ describe("bancadas e presidência da casa", () => {
 
   it("só a presidência da Câmara pauta e só uma votação por casa por vez", () => {
     let s = start();
-    s = propose(s, "ECONOMY", passesBoth).state;
+    s = propose(s, "PRESIDENT", passesBoth).state;
     s = propose(s, "PRESIDENT", passesBoth).state;
     expect(code(run(s, who(s, "SENATE"), "bill.schedule", { billId: "bill-1" }))).toBe("FORBIDDEN");
-    expect(code(run(s, who(s, "ECONOMY"), "bill.schedule", { billId: "bill-1" }))).toBe("FORBIDDEN");
+    expect(code(run(s, who(s, "PRESIDENT"), "bill.schedule", { billId: "bill-1" }))).toBe("FORBIDDEN");
     s = run(s, who(s, "CHAMBER"), "bill.schedule", { billId: "bill-1" }).state;
     const second = run(s, who(s, "CHAMBER"), "bill.schedule", { billId: "bill-2" });
     expect(code(second)).toBe("INVALID_TRANSITION");
@@ -219,7 +219,7 @@ describe("bancadas e presidência da casa", () => {
 
 describe("prazos", () => {
   it("sem pauta na Câmara em 2 meses: arquivamento público", () => {
-    let s = propose(start(), "ECONOMY", passesBoth).state;
+    let s = propose(start(), "PRESIDENT", passesBoth).state;
     s = advance(s, LEGISLATION.agendaDeadlineMonths + 0.01);
     expect(bill(s).stage).toBe("ARCHIVED");
     expect(ofType(s, "bill.archived")[0]!).toMatchObject({ visibility: "PUBLIC", payload: { reason: "NO_AGENDA", house: "CHAMBER" } });
@@ -235,7 +235,7 @@ describe("prazos", () => {
   });
 
   it("pautar a tempo cancela o arquivamento", () => {
-    let s = propose(start(), "ECONOMY", passesBoth).state;
+    let s = propose(start(), "PRESIDENT", passesBoth).state;
     s = advance(s, 1);
     s = run(s, who(s, "CHAMBER"), "bill.schedule", { billId: "bill-1" }).state;
     s = advance(s, 1.5);
@@ -266,7 +266,7 @@ describe("prazos", () => {
   });
 
   it("votação fecha uma única vez mesmo avançando muitos meses de uma vez", () => {
-    let s = propose(start(), "ECONOMY", passesBoth).state;
+    let s = propose(start(), "PRESIDENT", passesBoth).state;
     s = run(s, who(s, "CHAMBER"), "bill.schedule", { billId: "bill-1" }).state;
     s = advance(s, 20);
     expect(ofType(s, "vote.closed")).toHaveLength(1);
@@ -324,7 +324,7 @@ describe("emenda no Senado", () => {
     expect(code(run(s, who(s, "CHAMBER"), "bill.amend", { billId: "bill-1", changes: { investment: 5 } }))).toBe("FORBIDDEN");
     expect(code(run(s, who(s, "SENATE"), "bill.amend", { billId: "bill-1", changes: {} }))).toBe("INVALID_PAYLOAD");
     expect(code(run(s, who(s, "SENATE"), "bill.amend", { billId: "bill-1", changes: { durationMonths: 6 } }))).toBe("INVALID_PAYLOAD");
-    const fresh = propose(start(), "ECONOMY", passesBoth).state;
+    const fresh = propose(start(), "PRESIDENT", passesBoth).state;
     expect(code(run(fresh, who(fresh, "SENATE"), "bill.amend", { billId: "bill-1", changes: { investment: 5 } }))).toBe("INVALID_TRANSITION");
   });
 
@@ -363,8 +363,8 @@ describe("idempotência e pausa", () => {
   it("repetir o mesmo commandId não protocola duas vezes", () => {
     const s = start();
     const env = { commandId: "same-cmd-0001", matchId: "m", type: "bill.propose", payload: { ...passesBoth, durationMonths: 6 } };
-    const a = processCommand(s, who(s, "ECONOMY"), env, defaultCommands);
-    const b = processCommand(a.state, who(s, "ECONOMY"), env, defaultCommands);
+    const a = processCommand(s, who(s, "PRESIDENT"), env, defaultCommands);
+    const b = processCommand(a.state, who(s, "PRESIDENT"), env, defaultCommands);
     expect(Object.keys(b.state.world.bills)).toHaveLength(1);
     expect(b.result).toEqual(a.result);
   });

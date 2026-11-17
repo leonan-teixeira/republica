@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { DEFAULT_MATCH_CONFIG } from "@republica/config";
+import { OFFICES } from "@republica/contracts";
 import { startMatch } from "../src/match";
 import { pauseVoteHandler, setConnected } from "../src/pause";
 import {
@@ -40,7 +41,7 @@ describe("início de partida", () => {
   it("gera match.started e um office.assigned por cargo, com sequência única crescente", () => {
     const s = fresh();
     expect(s.events[0]?.type).toBe("match.started");
-    expect(s.events.filter((e) => e.type === "office.assigned")).toHaveLength(6);
+    expect(s.events.filter((e) => e.type === "office.assigned")).toHaveLength(OFFICES.length);
     expect(s.events.map((e) => e.sequence)).toEqual(s.events.map((_, i) => i + 1));
     expect(s.nextEventSequence).toBe(s.events.length + 1);
   });

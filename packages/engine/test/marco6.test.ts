@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MATCH_CONFIG, ELECTION, GAME_MONTH_MS } from "@republica/config";
 import { HOSPITAL_CARD_ID } from "@republica/content";
-import { OFFICES, REGION_IDS, type Office } from "@republica/contracts";
+import { OFFICES, PLAYABLE_OFFICES, REGION_IDS, type Office } from "@republica/contracts";
 import {
   appendEvents,
   breakTie,
@@ -54,7 +54,7 @@ describe("calendário eleitoral", () => {
     expect(s.world.election.phase).toBe("CANDIDACY");
     s = to(s, 43.01);
     expect(s.world.election.phase).toBe("CAMPAIGN");
-    expect(s.world.election.races).toHaveLength(6);
+    expect(s.world.election.races).toHaveLength(PLAYABLE_OFFICES.length);
     s = to(s, 47.9);
     expect(ofType(s, "election.poll")).toHaveLength(4);
     expect(s.world.election.term).toBe(1);
@@ -66,7 +66,7 @@ describe("calendário eleitoral", () => {
   it("o governo continua funcionando durante a campanha", () => {
     let s = to(startAt(1), 44);
     const monthly = ofType(s, "economy.monthly").length;
-    const r = run(s, who(s, "ECONOMY"), "bill.propose", { sector: "HEALTH", region: "NORTE", investment: 5, durationMonths: 3 });
+    const r = run(s, who(s, "PRESIDENT"), "bill.propose", { sector: "HEALTH", region: "NORTE", investment: 5, durationMonths: 3 });
     expect(r.result.error).toBeUndefined();
     s = to(r.state, 46.5);
     expect(ofType(s, "economy.monthly").length).toBeGreaterThan(monthly);
@@ -172,7 +172,7 @@ describe("campanha e pesquisas", () => {
     expect(poll.visibility).toBe("PUBLIC");
     const p = poll.payload as any;
     expect(p.marginPoints).toBe(ELECTION.pollMarginPoints);
-    expect(p.races).toHaveLength(6);
+    expect(p.races).toHaveLength(PLAYABLE_OFFICES.length);
     for (const race of p.races) {
       const sum = race.estimates.reduce((a: number, e: any) => a + e.estimate, 0);
       expect(sum).toBeGreaterThan(99);
@@ -191,7 +191,7 @@ describe("apuração", () => {
     const e = ofType(s, "election.closed")[0]!;
     expect(e.visibility).toBe("PUBLIC");
     const races = (e.payload as any).races as any[];
-    expect(races).toHaveLength(6);
+    expect(races).toHaveLength(PLAYABLE_OFFICES.length);
     for (const r of races) {
       const total = r.totals.reduce((a: number, t: any) => a + t.votes, 0);
       expect(total).toBe(REGION_IDS.length * ELECTION.votersPerRegion);
@@ -375,7 +375,7 @@ describe("sucessão", () => {
     expect(s.world.termMonths).toBe(96);
     expect(ofType(s, "term.started")[0]!.payload).toMatchObject({ term: 2 });
     const assigned = ofType(s, "office.assigned");
-    expect(assigned.slice(-6).map((e) => (e.payload as any).office).sort()).toEqual([...OFFICES].sort());
+    expect(assigned.slice(-OFFICES.length).map((e) => (e.payload as any).office).sort()).toEqual([...OFFICES].sort());
     expect(ofType(s, "economy.monthly").map((e) => (e.payload as any).month).at(-1)).toBe(49);
     const later = to(s, 89.01);
     expect(later.world.election.phase).toBe("CANDIDACY"); // próxima eleição
@@ -420,8 +420,8 @@ describe("sucessão", () => {
 
   it("investigações continuam na sucessão e decidem no prazo", () => {
     const base = to(startAt(1), 47);
-    const p = who(base, "ECONOMY");
-    const record = { id: "case-1", schemeId: "scheme-1", targetParticipantId: p, targetOffice: "ECONOMY" as Office, stage: "INVESTIGATION" as const, openedAtMs: base.clock.gameTimeMs, autoOpenEventId: null, closeEventId: null, evidence: 1, courtVote: null, decision: null };
+    const p = who(base, "PRESIDENT");
+    const record = { id: "case-1", schemeId: "scheme-1", targetParticipantId: p, targetOffice: "PRESIDENT" as Office, stage: "INVESTIGATION" as const, openedAtMs: base.clock.gameTimeMs, autoOpenEventId: null, closeEventId: null, evidence: 1, courtVote: null, decision: null };
     const scheme = { id: "scheme-1", participantId: p, cardId: "c", title: "t", advantage: 400, strength: 85, status: "INVESTIGATED" as const, caseId: "case-1", acceptedAtMs: 0 };
     const injected = { ...base, world: { ...base.world, counters: { ...base.world.counters, scheme: 1, case: 1 }, schemes: { "scheme-1": scheme }, cases: { "case-1": record } } } as MatchState;
     const withClose = { ...injected, scheduler: { ...injected.scheduler, nextSequence: injected.scheduler.nextSequence + 1, events: [...injected.scheduler.events, { id: "sched-case", dueAtGameTimeMs: 50 * GAME_MONTH_MS, priority: 7, insertionSequence: injected.scheduler.nextSequence, type: "case.close", payload: { caseId: "case-1" }, status: "PENDING" as const }] } };

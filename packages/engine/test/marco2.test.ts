@@ -14,7 +14,7 @@ import {
   type MatchState,
   type Project,
 } from "../src";
-import type { Office } from "@republica/contracts";
+import { GOVERNOR_OFFICES, GOVERNOR_REGION, type Office } from "@republica/contracts";
 
 const ids = ["p1", "p2", "p3", "p4", "p5", "p6"];
 /** Sem cartas e crises recorrentes: isola o que cada teste quer provar. */
@@ -55,13 +55,18 @@ describe("entrega de cartas", () => {
   it("hospital vai aos humanos elegíveis, em regiões diferentes, de forma privada", () => {
     const s = start();
     const pres = cardsOf(s, holder(s, "PRESIDENT"), HOSPITAL_CARD_ID);
-    const serv = cardsOf(s, holder(s, "PUBLIC_SERVICES"), HOSPITAL_CARD_ID);
+    // Governadores com jogador também recebem, sempre na própria região.
+    const govs = GOVERNOR_OFFICES.filter((o) => s.world.offices[o].holder.kind === "HUMAN");
+    expect(govs).toHaveLength(2);
     expect(pres).toHaveLength(1);
-    expect(serv).toHaveLength(1);
-    expect(pres[0]!.regionId).not.toBe(serv[0]!.regionId);
+    for (const g of govs) {
+      const mine = cardsOf(s, holder(s, g), HOSPITAL_CARD_ID);
+      expect(mine).toHaveLength(1);
+      expect(mine[0]!.regionId).toBe(GOVERNOR_REGION[g]);
+    }
 
     const delivered = ofType(s, "card.delivered");
-    expect(delivered).toHaveLength(2);
+    expect(delivered).toHaveLength(3);
     for (const e of delivered) {
       const [owner] = e.audienceIds;
       expect(isVisibleTo(e, owner!)).toBe(true);
@@ -164,7 +169,7 @@ describe("pedidos concorrentes e limites", () => {
     let s = withTreasury(start(), 1_500); // 15 créditos, cada obra custa 12
     const a = buildHospital(s, "PRESIDENT");
     s = a.state;
-    const pidB = holder(s, "PUBLIC_SERVICES");
+    const pidB = holder(s, GOVERNOR_OFFICES.find((o) => s.world.offices[o].holder.kind === "HUMAN")!);
     const cardB = cardsOf(s, pidB, HOSPITAL_CARD_ID)[0]!;
     const b = run(s, pidB, "card.respond", { cardId: cardB.id, optionId: "build" });
 
@@ -260,15 +265,22 @@ describe("crise: apagão", () => {
     const started = ofType(s, "crisis.started")[0]!;
     expect(started.visibility).toBe("PUBLIC");
     expect(started.payload).toMatchObject({ region: crisis.regionId, damage: 8 });
-    expect(ofType(s, "card.delivered").filter((e) => (e.payload as any).definitionId === BLACKOUT_CARD_ID)).toHaveLength(3);
+    // Presidência e, se tiver jogador, só o governador da região atingida.
+    const gov = GOVERNOR_OFFICES.find((o) => GOVERNOR_REGION[o] === crisis.regionId)!;
+    const expected = 1 + (s.world.offices[gov].holder.kind === "HUMAN" ? 1 : 0);
+    expect(ofType(s, "card.delivered").filter((e) => (e.payload as any).definitionId === BLACKOUT_CARD_ID)).toHaveLength(expected);
     expect(ofType(s, "feed.created").some((e) => (e.payload as any).source.id === crisis.id)).toBe(true);
   });
 
   it("o primeiro gabinete que responde assume; os outros perdem o objeto", () => {
+    // Semente em que o governador da região atingida é jogador: dois gabinetes recebem a crise.
+    const govOf = (st: MatchState) => GOVERNOR_OFFICES.find((o) => GOVERNOR_REGION[o] === crisisOf(st).regionId)!;
     let s = atCrisis();
+    for (let seed = 2; seed <= 60 && s.world.offices[govOf(s)].holder.kind !== "HUMAN"; seed++) s = advance(start(seed), 2);
+    expect(s.world.offices[govOf(s)].holder.kind).toBe("HUMAN");
     const crisis = crisisOf(s);
     const presCard = blackoutCard(s, "PRESIDENT");
-    const econCard = blackoutCard(s, "ECONOMY");
+    const govCard = blackoutCard(s, govOf(s));
 
     const first = run(s, holder(s, "PRESIDENT"), "card.respond", { cardId: presCard.id, optionId: "generators" });
     expect(first.result.accepted).toBe(true);
@@ -276,9 +288,11 @@ describe("crise: apagão", () => {
     expect(s.world.crises[crisis.id]!.status).toBe("MITIGATING");
     expect(s.world.regions[crisis.regionId].publicServices).toBe(50 - 8 + 5);
     expect(s.world.treasury).toBe(10_000 + 2 * 200 - 300);
-    expect(ofType(s, "card.voided").length).toBe(2);
+    // Os outros gabinetes que receberam a carta da crise perdem o objeto.
+    const dealt = ofType(s, "card.delivered").filter((e) => (e.payload as any).definitionId === BLACKOUT_CARD_ID).length;
+    expect(ofType(s, "card.voided").length).toBe(dealt - 1);
 
-    const second = run(s, holder(s, "ECONOMY"), "card.respond", { cardId: econCard.id, optionId: "generators" });
+    const second = run(s, holder(s, govOf(s)), "card.respond", { cardId: govCard.id, optionId: "generators" });
     expect(second.result.error?.code).toBe("INVALID_TRANSITION");
     expect(second.state.world.treasury).toBe(s.world.treasury);
   });
@@ -293,7 +307,11 @@ describe("crise: apagão", () => {
     expect(s.world.offices.PRESIDENT.busySlots).toBe(0);
 
     s = advance(s, 6); // o fim natural, cancelado, não pode restaurar de novo
-    expect(s.world.regions[crisis.regionId].publicServices).toBe(50);
+    // Descontado o investimento do governo regional (agente) que cai no mês 8.
+    const regional = ofType(s, "region.updated")
+      .filter((e) => (e.payload as any).region === crisis.regionId && (e.payload as any).cause?.type === "governor")
+      .reduce((sum, e) => sum + (e.payload as any).delta, 0);
+    expect(s.world.regions[crisis.regionId].publicServices - regional).toBe(50);
     expect(ofType(s, "crisis.resolved")).toHaveLength(1);
   });
 

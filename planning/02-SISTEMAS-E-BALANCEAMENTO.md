@@ -97,6 +97,34 @@ Perdas: condenação (-15) e os custos das cartas.
 Objetivo pessoal "Aumentar a influência": chegar a 70. Só o ganho passivo
 de um mandato inteiro leva a cerca de 53, então é preciso atuar.
 
+Partidos (efeitos leves):
+- +1 para cada governista quando uma lei é sancionada.
+- +1 para cada membro da oposição quando um projeto de autor governista é rejeitado ou vetado.
+- +1 extra na denúncia feita por alguém da oposição.
+
+## 3.2 Impostos
+
+Fictícios, inspirados no Brasil, sem impostos municipais. Cada imposto tem
+4 níveis (Baixo, Moderado, Alto, Muito alto). Moderado é o ponto de partida
+e não muda nada; cada passo acima rende mais e cobra um efeito contínuo,
+cada passo abaixo alivia e rende menos. O mesmo imposto só muda de novo
+depois de 3 meses.
+
+Federais (Presidência), por passo acima do moderado:
+- Imposto de renda: +2 créditos/mês; -3 pontos nas condições percebidas em todas as regiões (pesa na aprovação de todos).
+- Imposto sobre consumo: +2 créditos/mês; +0,3 de pressão do custo de vida por mês.
+- Imposto sobre empresas: +2 créditos/mês; -0,3 de atividade e -0,2 de emprego por mês.
+
+Estadual, sobre circulação de mercadorias (Governador da região):
+- Caixa da região recebe 0,5 crédito/mês no moderado, ±0,5 por passo.
+- -3 pontos nas condições percebidas só naquela região por passo; +0,06 de custo de vida nacional por mês.
+- O Governador investe o caixa em serviços (0,25 ponto por crédito, até 5 créditos por vez), com crédito para ele na região.
+- Governo regional sem jogador investe sozinho quando o caixa junta 4 créditos, com notícia.
+
+Calibração (`npm run simulate`, 30 mandatos com 6 bots): serviços terminam
+em ~72 (antes ~63), por isso a meta do objetivo "Melhorar os serviços"
+subiu de 65 para 75 (cerca de 1 em 3 cumpre).
+
 ## 4. Efeitos e causalidade
 
 Efeitos podem ser:

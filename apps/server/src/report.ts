@@ -19,6 +19,11 @@ export const OFFICE_NAMES: Record<Office, string> = {
   COURT: "Pres. do STF",
   ECONOMY: "Min. da Economia",
   PUBLIC_SERVICES: "Min. dos Serviços",
+  GOVERNOR_NORTE: "Gov. Norte",
+  GOVERNOR_NORDESTE: "Gov. Nordeste",
+  GOVERNOR_CENTRO_OESTE: "Gov. Centro-Oeste",
+  GOVERNOR_SUDESTE: "Gov. Sudeste",
+  GOVERNOR_SUL: "Gov. Sul",
 };
 
 export interface PlayerReport {

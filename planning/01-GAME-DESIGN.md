@@ -38,31 +38,44 @@ A troca de cargo não apaga o histórico do personagem.
 
 ## 3. Distribuição inicial
 
-Existem seis cargos principais.
+Existem onze cargos: quatro institucionais (Presidência, Câmara, Senado, STF),
+dois ministérios (Economia, Serviços Públicos) e cinco governos regionais,
+um por região (Norte, Nordeste, Centro-Oeste, Sudeste, Sul).
 
-Para quatro jogadores, os quatro cargos institucionais recebem humanos e os
-ministérios recebem agentes virtuais.
+Os quatro cargos institucionais sempre recebem humanos.
+Com cinco ou seis jogadores, os demais governam regiões sorteadas.
 
-Para cinco ou seis jogadores, os ministérios também recebem humanos.
+Ministérios ficam sempre com agentes do governo (nomeados, não eleitos).
+Governos regionais sem jogador também ficam com agentes.
 
 A distribuição inicial é sorteada pelo servidor, usando a semente da partida.
 
-O presidente escolhe prioridades e nomeia os ministros virtuais.
-Jogadores ministros já sorteados não podem ser removidos unilateralmente.
+Mudança registrada: até o Marco 8, ministérios recebiam o quinto e o sexto
+jogadores. A troca por governadores veio com partidos e impostos, a pedido,
+antes do teste com amigos (ver 05-PLANO, regras de escopo).
 
-Essa restrição preserva a participação de todos. Um sistema posterior pode
-permitir exoneração com transferência imediata para outra função jogável.
+## 3.1 Partidos
+
+No lobby, cada jogador cria um partido (sigla fictícia de 2 a 6 caracteres;
+siglas de partidos reais são recusadas) dizendo se é de oposição, ou entra
+num partido já criado. Bots sem partido entram num partido sorteado.
+
+Partidos são públicos e têm efeitos leves, só em influência:
+governistas ganham com leis sancionadas; a oposição ganha quando um projeto
+de autor governista é rejeitado ou vetado, e um bônus nas denúncias.
+Bancadas e votos não mudam por partido.
 
 ## 4. Papéis
 
 | Cargo | Ações principais | Limites |
 |---|---|---|
-| Presidente | Propor programas, negociar orçamento, sancionar ou vetar projetos | Não aprova leis sozinho |
+| Presidente | Propor programas, definir impostos federais, sancionar ou vetar projetos | Não aprova leis sozinho; imposto só muda a cada 3 meses |
 | Câmara | Administrar pauta, negociar bancadas, abrir votação | Não escolhe o resultado das bancadas |
 | Senado | Revisar projetos, propor emenda, abrir votação | Alteração material retorna à Câmara |
 | STF | Analisar contestações e apresentar voto fundamentado | Decide dentro de um colegiado virtual |
 | Economia | Propor alocações, avaliar investimentos, administrar programas econômicos | Não cria recursos públicos |
 | Serviços Públicos | Executar projetos sociais e de infraestrutura, responder a crises | Depende de orçamento e capacidade |
+| Governador | Definir o imposto estadual da região, investir o caixa regional em serviços, responder às cartas e crises da própria região | Só na própria região; não protocola leis federais |
 
 Cada cargo tem duas posições de trabalho para processos longos.
 Comunicação e votos simples não ocupam essas posições.

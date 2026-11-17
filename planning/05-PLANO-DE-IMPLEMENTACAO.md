@@ -201,3 +201,8 @@ Não expandir antes de validar:
 
 Problemas de ritmo devem ser resolvidos com regras e interface antes
 de adicionar mais sistemas.
+
+Exceção registrada: partidos (efeitos leves), impostos federais e
+estaduais e governadores regionais entraram antes do teste com amigos,
+por decisão do dono do projeto. Ministérios passaram a ser sempre
+virtuais. Validar no teste se os novos cargos têm o que fazer.

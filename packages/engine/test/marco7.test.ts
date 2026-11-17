@@ -103,7 +103,7 @@ describe("baralho de 30 cartas", () => {
   });
 
   it("projetos e investimentos mudam indicadores nacionais ao concluir, e o público vê a causa", () => {
-    const { state, pid, cardId } = give(startAt(1, QUIET), "ECONOMY", "project_digitalization_v1");
+    const { state, pid, cardId } = give(startAt(1, QUIET), "PRESIDENT", "project_digitalization_v1");
     const before = state.world.economicActivity;
     const r = run(state, pid, "card.respond", { cardId, optionId: "build" });
     expect(r.result.error).toBeUndefined();
@@ -196,7 +196,7 @@ describe("crises recorrentes", () => {
     const out = trigger(base, { id: "x", dueAtGameTimeMs: 0, priority: 2, insertionSequence: 99, type: "crisis.trigger", payload: { definitionId: "crisis_price_spike_v1" }, status: "PENDING" });
     const started = appendEvents(out.state, out.events);
     expect(started.world.indicators.costOfLiving).toBe(56);
-    const pid = who(started, "ECONOMY");
+    const pid = who(started, "PRESIDENT");
     const card = Object.values(started.world.cards).find((c) => c.recipientParticipantId === pid && c.definitionId === "crisis_price_spike_v1")!;
     const r = run(started, pid, "card.respond", { cardId: card.id, optionId: "respond" });
     expect(r.result.error).toBeUndefined();
@@ -230,14 +230,14 @@ describe("custos de influência e acordos", () => {
     return e.tendencies.reduce((sum: number, t: any) => sum + rank[t.tendency as keyof typeof rank], 0);
   };
   const open = (s: MatchState) => {
-    const eco = who(s, "ECONOMY");
+    const eco = who(s, "PRESIDENT");
     let r = run(s, eco, "bill.propose", { sector: "INFRASTRUCTURE", region: "NORTE", investment: 15, durationMonths: 3 }).state;
     return run(r, who(r, "CHAMBER"), "bill.schedule", { billId: "bill-1" }).state;
   };
 
   it("acordo ativo melhora a tendência das bancadas para os projetos do autor; ruptura piora; o prazo vence", () => {
     const base = startAt(1, QUIET);
-    const eco = who(base, "ECONOMY");
+    const eco = who(base, "PRESIDENT");
     const withAgreement = (bonus: number, expiresAtMs: number): MatchState => ({
       ...base,
       world: { ...base.world, characters: { ...base.world.characters, [eco]: { ...base.world.characters[eco]!, agreements: [{ label: "teste", bonus, expiresAtMs }] } } },
@@ -280,8 +280,8 @@ describe("objetivos pessoais e pontuação", () => {
       world: { ...base.world, ...world, characters: { ...base.world.characters, [pid]: { ...base.world.characters[pid]!, objective, ...patch } } },
     });
     const regions = (v: number) => Object.fromEntries(["NORTE", "NORDESTE", "CENTRO_OESTE", "SUDESTE", "SUL"].map((r) => [r, { publicServices: v }]));
-    expect(objectiveProgress(withObj("SERVICES", {}, { regions: regions(65) }).world, pid)).toBe(100);
-    expect(objectiveProgress(withObj("SERVICES", {}, { regions: regions(57.5) }).world, pid)).toBeCloseTo(50);
+    expect(objectiveProgress(withObj("SERVICES", {}, { regions: regions(75) }).world, pid)).toBe(100);
+    expect(objectiveProgress(withObj("SERVICES", {}, { regions: regions(62.5) }).world, pid)).toBeCloseTo(50);
     expect(objectiveProgress(withObj("INFLUENCE", { influence: 70 }).world, pid)).toBe(100);
     expect(objectiveProgress(withObj("INFLUENCE", { influence: 30 }).world, pid)).toBe(0);
     expect(objectiveProgress(withObj("CLANDESTINE", { personalFunds: 400 }).world, pid)).toBe(50);
@@ -425,8 +425,8 @@ describe("bordas da distribuição e das ondas de crise", () => {
 
   it("quem já espera por 3 cartas não recebe mais nenhuma", () => {
     const base = startAt(1, QUIET, 6);
-    const pid = who(base, "ECONOMY");
-    const card = (n: number) => ({ id: `card-x${n}`, definitionId: "communication_accountability_v1", recipientParticipantId: pid, recipientOffice: "ECONOMY" as Office, regionId: "SUL" as const, status: "PENDING" as const, deliveredAtMs: 0, expiresAtMs: 99 * GAME_MONTH_MS, crisisId: null });
+    const pid = who(base, "PRESIDENT");
+    const card = (n: number) => ({ id: `card-x${n}`, definitionId: "communication_accountability_v1", recipientParticipantId: pid, recipientOffice: "PRESIDENT" as Office, regionId: "SUL" as const, status: "PENDING" as const, deliveredAtMs: 0, expiresAtMs: 99 * GAME_MONTH_MS, crisisId: null });
     const full: MatchState = { ...base, world: { ...base.world, cards: Object.fromEntries([1, 2, 3].map((n) => [`card-x${n}`, card(n)])) } };
     for (let seed = 1; seed <= 150; seed++) {
       const out = deal(withRng(full, seed), ev("deck.deal", 10 * GAME_MONTH_MS));

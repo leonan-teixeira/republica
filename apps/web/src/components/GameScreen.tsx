@@ -21,6 +21,7 @@ import { Congress } from "./Congress";
 import { Election } from "./Election";
 import { Integrity } from "./Integrity";
 import { Opinion } from "./Opinion";
+import { Taxes } from "./Taxes";
 import { Tutorial } from "./Tutorial";
 import { WorldMap } from "./WorldMap";
 
@@ -158,6 +159,7 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
             nameOf={nameOf}
             onCommand={onCommand}
           />
+          <Taxes events={game.events} office={myOffice} gameTimeMs={gameTime} onCommand={onCommand} />
           <Election events={game.events} gameTimeMs={gameTime} participantId={participantId} nameOf={nameOf} onCommand={onCommand} />
           <Integrity events={game.events} office={myOffice} participantId={participantId} nameOf={nameOf} onCommand={onCommand} />
           <Opinion

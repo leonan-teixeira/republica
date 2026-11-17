@@ -1,6 +1,8 @@
 import { ECONOMY, GAME_MONTH_MS, INFLUENCE, POPULATION, toCents } from "@republica/config";
 import {
   CardRespondPayloadSchema,
+  GOVERNOR_REGION,
+  isGovernor,
   OFFICE_LABELS,
   ProjectCancelPayloadSchema,
   REGION_IDS,
@@ -17,6 +19,8 @@ import { changeIndicator } from "./population";
 import { news } from "./news";
 import type { CommandHandler, EventDraft, MatchState, ScheduledHandler } from "./pipeline";
 import { nextInt, shuffle } from "./rng";
+import { regionalTaxMonthly } from "./governors";
+import { federalTaxRevenue, taxMonthlyEffects } from "./taxes";
 import { cancel as cancelScheduled, schedule } from "./scheduler";
 import {
   clampIndicator,
@@ -422,6 +426,8 @@ export function deliverCards(
   let state = start;
   const recipients = def.eligibleOffices.flatMap((office) => {
     const holder = state.world.offices[office].holder;
+    // Governador só recebe carta da própria região.
+    if (isGovernor(office) && opts.regionId && GOVERNOR_REGION[office] !== opts.regionId) return [];
     return holder.kind === "HUMAN" && (!opts.onlyParticipantId || holder.participantId === opts.onlyParticipantId)
       ? [{ office, participantId: holder.participantId }]
       : [];
@@ -450,7 +456,7 @@ export function deliverCards(
       definitionId,
       recipientParticipantId: r.participantId,
       recipientOffice: r.office,
-      regionId: opts.regionId ?? (regionOrder[i % regionOrder.length] as RegionId),
+      regionId: opts.regionId ?? (isGovernor(r.office) ? GOVERNOR_REGION[r.office] : (regionOrder[i % regionOrder.length] as RegionId)),
       status: queued ? "QUEUED" : "PENDING",
       deliveredAtMs: nowMs,
       expiresAtMs: nowMs + def.expiresAfterMonths * GAME_MONTH_MS,
@@ -868,7 +874,8 @@ const economyMonthly: ScheduledHandler = (state, event) => {
   const w = state.world;
   const month = Math.round(event.dueAtGameTimeMs / GAME_MONTH_MS);
 
-  const income = toCents(ECONOMY.incomeBaseCredits) + Math.round((w.economicActivity * 100) / ECONOMY.incomeActivityDivisor);
+  const taxRevenue = federalTaxRevenue(w);
+  const income = toCents(ECONOMY.incomeBaseCredits) + Math.round((w.economicActivity * 100) / ECONOMY.incomeActivityDivisor) + taxRevenue;
   const baseCost = toCents(ECONOMY.baseMonthlyCostCredits);
   // Programas opcionais com manutenção, do mais recente para o mais antigo.
   const optional = Object.values(w.projects)
@@ -924,8 +931,16 @@ const economyMonthly: ScheduledHandler = (state, event) => {
   events.unshift({
     type: "economy.monthly",
     visibility: "PUBLIC",
-    payload: { month, income, baseCost, upkeep, net, suspended: suspended.length, ...money(next.world) },
+    payload: { month, income, taxRevenue, baseCost, upkeep, net, suspended: suspended.length, ...money(next.world) },
   });
+
+  // Efeitos contínuos dos impostos (níveis acima ou abaixo do neutro).
+  const taxed = taxMonthlyEffects(next, month);
+  next = taxed.state;
+  events.push(...taxed.events);
+  const regional = regionalTaxMonthly(next, month);
+  next = regional.state;
+  events.push(...regional.events);
   if (shortfall > 0) {
     events.push(
       { type: "budget.shortfall", visibility: "PUBLIC", payload: { month, shortfall } },

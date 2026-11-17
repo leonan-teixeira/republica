@@ -1,6 +1,7 @@
 import { ECONOMY, ELECTION, INTEGRITY, POPULATION, toCents } from "@republica/config";
 import { OFFICES, REGION_IDS, type BillStage, type CaseStage, type House, type Office, type RegionId, type Sector } from "@republica/contracts";
 import type { OfficeAssignment } from "./offices";
+import type { TaxState } from "./taxes";
 
 export type CardStatus = "PENDING" | "QUEUED" | "ANSWERED" | "EXPIRED" | "VOID";
 
@@ -238,6 +239,17 @@ export interface WorldState {
   counters: { card: number; project: number; crisis: number; bill: number; promise: number; scheme: number; case: number };
   /** Partidos da partida (ausente em partidas anteriores aos partidos). */
   parties?: Record<string, Party>;
+  /** Impostos federais (ausente em partidas anteriores: níveis neutros). */
+  taxes?: TaxState;
+  /** Imposto estadual e caixa de cada região, geridos pelo Governador (ausente em partidas anteriores). */
+  regionalTaxes?: Record<RegionId, RegionalTax>;
+}
+
+export interface RegionalTax {
+  level: number;
+  /** Caixa da região, em centésimos de crédito. Nunca negativo. */
+  treasury: number;
+  changedAtMs: number | null;
 }
 
 const perRegion = (v: number): Record<RegionId, number> =>

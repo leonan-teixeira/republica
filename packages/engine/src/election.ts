@@ -3,6 +3,7 @@ import {
   CampaignActPayloadSchema,
   ElectionRegisterPayloadSchema,
   OFFICES,
+  PLAYABLE_OFFICES,
   OFFICE_LABELS,
   REGION_IDS,
   type CampaignActPayload,
@@ -116,6 +117,7 @@ export const electionRegisterHandler: CommandHandler<ElectionRegisterPayload> = 
     const me = w.characters[actorParticipantId];
     if (!me) return reject("FORBIDDEN", "Só jogadores com personagem se candidatam.");
     if (w.election.phase !== "CANDIDACY") return reject("INVALID_TRANSITION", "Não há prazo de candidaturas aberto agora.");
+    if (!PLAYABLE_OFFICES.includes(payload.office)) return reject("FORBIDDEN", "Ministros são nomeados, não eleitos. Escolha outro cargo.");
     const until = me.candidacyRestrictedUntilMs;
     if (until !== null && until > state.clock.gameTimeMs) {
       const left = Math.ceil((until - state.clock.gameTimeMs) / GAME_MONTH_MS);
@@ -158,14 +160,15 @@ const candidacyClose: ScheduledHandler = (state, event) => {
     else {
       // Quem não escolheu tenta continuar no cargo atual.
       const current = officeOf(w, id);
-      if (current) {
+      if (current && PLAYABLE_OFFICES.includes(current)) {
         candidacies[id] = current;
         autoRegistered.push(id);
       }
     }
   }
 
-  const races: Race[] = OFFICES.map((office) => {
+  // Só cargos de jogador vão a voto; ministérios seguem nomeados (agentes do governo).
+  const races: Race[] = PLAYABLE_OFFICES.map((office) => {
     const virtualApproval = {} as Record<RegionId, number>;
     // Força do adversário na disputa toda (a variação por região se anula na média).
     const v = ELECTION.virtual;
@@ -466,7 +469,7 @@ const electionClose: ScheduledHandler = (state, event) => {
 
   // 3-5. Derrotados e quem não concorreu entram no matching, sem o cargo que disputaram.
   const taken = new Set<Office>(fixed.values());
-  const remaining = OFFICES.filter((o) => !taken.has(o));
+  const remaining = PLAYABLE_OFFICES.filter((o) => !taken.has(o));
   const pool = humans
     .filter((id) => !fixed.has(id))
     .map((id) => ({ participantId: id, exclude: (w.election.candidacies[id] ?? officeOf(w, id) ?? "PRESIDENT") as Office }));
