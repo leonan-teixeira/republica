@@ -136,14 +136,23 @@ function botProposal(state: MatchState, pid: string): Decision | null {
   const every = AGENTS.botProposeEveryMonths;
   const month = Math.floor(state.clock.gameTimeMs / GAME_MONTH_MS);
   const botIds = Object.keys(state.bots ?? {}).sort();
-  const offset = (botIds.indexOf(pid) + 1) % every;
+  const botIndex = botIds.indexOf(pid);
+  const offset = (botIndex + 1) % every;
   if (month % every !== offset) return null;
 
   const reserve = toCents(AGENTS.treasuryReserveCredits);
   const investment = ([10, 5] as const).find((v) => w.treasury - toCents(v) >= reserve);
   if (investment === undefined) return null;
-  const region = [...REGION_IDS].sort((a, b) => w.regions[a].publicServices - w.regions[b].publicServices || REGION_IDS.indexOf(a) - REGION_IDS.indexOf(b))[0]!;
-  const sector = SECTORS[Math.floor(month / every) % SECTORS.length]!;
+  // Setor e desempate de região giram por bot e por rodada, para não repetir o mesmo projeto.
+  const round = Math.floor(month / every);
+  const sector = SECTORS[(round + botIndex) % SECTORS.length]!;
+  const n = REGION_IDS.length;
+  const turn = (r: (typeof REGION_IDS)[number]) => (((REGION_IDS.indexOf(r) - botIndex - round) % n) + n) % n;
+  const open = Object.values(w.bills).filter((b) => !FINAL_STAGES.includes(b.stage));
+  const region = [...REGION_IDS]
+    .filter((r) => !open.some((b) => b.sector === sector && b.regionId === r))
+    .sort((a, b) => w.regions[a].publicServices - w.regions[b].publicServices || turn(a) - turn(b))[0];
+  if (!region) return null;
   return {
     type: "bill.propose",
     payload: { sector, region, investment, durationMonths: 6 },

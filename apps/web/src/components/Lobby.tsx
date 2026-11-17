@@ -76,8 +76,8 @@ export function Lobby({ room, participantId, onStart, onAddBot, onRemoveBot, onL
         )}
         {hasBots && (
           <p className="muted small">
-            Bots são jogados pelo agente virtual: cuidam do essencial (cartas com prazo, orçamento), recusam esquemas e não propõem
-            leis nem fazem campanha. Não votam no fim do mandato.
+            Bots são jogados pelo agente virtual: respondem cartas perto do prazo, protocolam um projeto a cada poucos meses, pautam e
+            sancionam o que cabe no orçamento e recusam esquemas. Não fazem campanha nem votam no fim do mandato.
           </p>
         )}
       </section>

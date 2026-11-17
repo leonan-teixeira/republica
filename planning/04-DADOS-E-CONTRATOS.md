@@ -248,7 +248,7 @@ Comando: feed.publish.
 Adicionados no Marco 5:
 - scheme.accepted (privado ao dono): registro do esquema, com conduta e vantagem.
 - evidence.created (SERVER_ONLY): evidência oculta; nunca sai do servidor, nem para o dono.
-- resources.updated (privado): influência e recursos pessoais do próprio jogador.
+- resources.updated (privado): influência e recursos pessoais do próprio jogador. Emitido na largada (valor inicial) e a cada mudança.
 - scheme.reported (público, anônimo): denúncia de tentativa de suborno.
 - suspicion.raised, investigation.opened, evidence.revealed (públicos): suspeita, investigação, nova evidência anexada.
 - court.vote_recorded (privado ao voto): fica reservado até a decisão.
@@ -594,7 +594,7 @@ Migrações precisam ser explícitas.
 - `room.addBot` (sem payload) e `room.removeBot { participantId }`: só o anfitrião, só em `LOBBY`. O bot ocupa uma vaga (conta para o mínimo e o máximo), recebe nome "Nome (bot)" e um hash de token de segredo descartado (ninguém entra pela vaga).
 - `RoomView.participants[].bot` indica a vaga de bot. `participants.is_bot` no PostgreSQL (coluna acrescentada com `alter table ... add column if not exists`).
 - Ao iniciar, `startMatch({ botIds })` põe esses participantes em `agents` e `bots` desde o tempo zero e emite `agent.took_over` público com `bot: true`. Bot nunca devolve o cargo e não conta na maioria da votação de continuidade.
-- Bot legisla (o agente de jogador ausente não): protocola um projeto a cada `AGENTS.botProposeEveryMonths` (4) meses, escalonado entre os bots, com no máximo um aberto por bot e nunca do STF. Escolhe a região de pior serviço público, setor em rodízio, 10 ou 5 créditos sem deixar o tesouro abaixo da reserva do agente, 6 meses. Bot que preside Câmara ou Senado pauta o primeiro projeto da fila na hora (o agente de ausente só pauta perto do arquivamento).
+- Bot legisla (o agente de jogador ausente não): protocola um projeto a cada `AGENTS.botProposeEveryMonths` (4) meses, escalonado entre os bots, com no máximo um aberto por bot e nunca do STF. Escolhe a região de pior serviço público (empate desfeito em rodízio por bot), setor em rodízio por bot e por rodada, sem repetir setor e região de um projeto aberto, 10 ou 5 créditos sem deixar o tesouro abaixo da reserva do agente, 6 meses. Bot que preside Câmara ou Senado pauta o primeiro projeto da fila na hora (o agente de ausente só pauta perto do arquivamento).
 
 ## Relatório de playtest
 

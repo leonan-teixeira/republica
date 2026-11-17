@@ -3,7 +3,7 @@ import { OFFICES, type GameEvent, type Office } from "@republica/contracts";
 export const OFFICE_INFO: Record<Office, { label: string; summary: string }> = {
   PRESIDENT: {
     label: "Presidente da República",
-    summary: "Define prioridades do governo, sanciona ou veta projetos e nomeia os ministros virtuais.",
+    summary: "Define prioridades do governo, executa obras e sanciona ou veta os projetos aprovados pelo Congresso.",
   },
   CHAMBER: {
     label: "Presidente da Câmara",

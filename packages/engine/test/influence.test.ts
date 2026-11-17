@@ -31,7 +31,11 @@ describe("ganho passivo", () => {
     for (const id of ids) expect(inf(s1, id)).toBe(INTEGRITY.initialInfluence);
     const s2 = advance(s1, 1);
     for (const id of ids) expect(inf(s2, id)).toBe(INTEGRITY.initialInfluence + INFLUENCE.passiveGain);
-    const updates = s2.events.filter((e) => e.type === "resources.updated");
+    // Na largada cada um recebe a própria influência; depois, um aviso por ganho passivo.
+    const atStart = s0.events.filter((e) => e.type === "resources.updated");
+    expect(atStart).toHaveLength(ids.length);
+    for (const e of atStart) expect(e.payload).toMatchObject({ influence: INTEGRITY.initialInfluence });
+    const updates = s2.events.filter((e) => e.type === "resources.updated" && e.sequence >= s1.nextEventSequence);
     expect(updates).toHaveLength(ids.length);
     for (const e of updates) {
       expect(e.visibility).toBe("PARTICIPANT");

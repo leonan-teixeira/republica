@@ -14,8 +14,11 @@ export function App() {
         </div>
       )}
       {g.error && (
-        <div className="banner banner-error" role="alert">
-          {g.error}
+        <div className="banner banner-error toast" role="alert">
+          <span>{g.error}</span>
+          <button className="link" onClick={g.dismissError} aria-label="Fechar aviso">
+            fechar
+          </button>
         </div>
       )}
       {!g.room || !g.session ? (

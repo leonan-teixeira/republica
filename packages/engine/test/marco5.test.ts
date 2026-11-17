@@ -113,10 +113,13 @@ describe("proposta clandestina", () => {
 
     // Ninguém além do dono vê qualquer rastro, nem no snapshot.
     const other = ids.find((i) => i !== o.pid)!;
-    const text = JSON.stringify(projectSnapshot(s, other).events);
-    for (const needle of ["scheme.accepted", "evidence.created", "resources.updated", "scheme-1", "kickback", "personalFunds"]) {
+    const seen = projectSnapshot(s, other).events;
+    const text = JSON.stringify(seen);
+    for (const needle of ["scheme.accepted", "evidence.created", "scheme-1", "kickback"]) {
       expect(text).not.toContain(needle);
     }
+    // Recursos: o outro só recebe os próprios, nunca os do dono do esquema.
+    for (const e of seen.filter((x) => x.type === "resources.updated")) expect(e.audienceIds).toEqual([other]);
     const mine = JSON.stringify(projectSnapshot(s, o.pid).events);
     expect(mine).toContain("scheme.accepted");
     expect(mine).not.toContain("evidence.created");

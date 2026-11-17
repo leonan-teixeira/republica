@@ -174,7 +174,8 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
               {seats.map((s) => {
                 const human = s.occupant.kind === "HUMAN" ? s.occupant : null;
                 const mine = human?.participantId === participantId;
-                const connected = human ? (names.get(human.participantId)?.connected ?? false) : true;
+                const bot = human ? names.get(human.participantId)?.bot === true : false;
+                const connected = human ? bot || (names.get(human.participantId)?.connected ?? false) : true;
                 return (
                   <li key={s.office} className={mine ? "mine" : undefined}>
                     <span className="seat-office">{OFFICE_INFO[s.office].label}</span>

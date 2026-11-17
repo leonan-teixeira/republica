@@ -70,8 +70,13 @@ describe("bots do lobby", () => {
     const proposed = ofType(s, "bill.proposed").map((e) => e.payload as { authorParticipantId: string; investment: number });
     expect(proposed.length).toBeGreaterThanOrEqual(3);
     for (const p of proposed) expect(bots).toContain(p.authorParticipantId);
-    // Mais de um bot propõe (não fica tudo num só).
+    // Mais de um bot propõe (não fica tudo num só), e os projetos variam de setor e região.
     expect(new Set(proposed.map((p) => p.authorParticipantId)).size).toBeGreaterThan(1);
+    const terms = ofType(s, "bill.proposed").map((e) => {
+      const p = e.payload as { sector: string; region: string };
+      return `${p.sector}:${p.region}`;
+    });
+    expect(new Set(terms).size).toBeGreaterThanOrEqual(Math.min(3, terms.length));
     // Nenhum bot fica com dois projetos abertos ao mesmo tempo.
     const stages = Object.values(s.world.bills);
     for (const b of bots) expect(stages.filter((x) => x.authorParticipantId === b && !["ENACTED", "VETOED", "REJECTED", "ARCHIVED"].includes(x.stage)).length).toBeLessThanOrEqual(1);

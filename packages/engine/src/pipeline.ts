@@ -185,7 +185,7 @@ export function processCommand(
     return store(state, reject(state, envelope.commandId, "MATCH_NOT_ACTIVE", "A partida não está ativa."));
   }
   if (state.clock.paused && !handler.allowedWhilePaused) {
-    return store(state, reject(state, envelope.commandId, "MATCH_PAUSED", "O jogo está pausado."));
+    return store(state, reject(state, envelope.commandId, "MATCH_PAUSED", "O jogo está pausado. Vote para retomar no topo da tela antes de decidir."));
   }
 
   const outcome = handler.handle({ state, actorParticipantId, payload: payload.data });

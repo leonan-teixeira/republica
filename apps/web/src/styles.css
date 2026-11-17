@@ -157,6 +157,26 @@ button.link {
   background: var(--err-bg);
   color: var(--err-text);
 }
+/* Erro de ação: flutua no rodapé, visível de qualquer ponto da página. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px));
+  z-index: 50;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  border: 1px solid var(--err-text);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+.toast button.link {
+  color: inherit;
+  flex: none;
+}
 
 .room-code {
   font-size: 2.6rem;
@@ -514,6 +534,10 @@ label.block {
   padding: 4px 6px;
   border-bottom: 1px solid var(--line);
 }
+/* Tabelas largas rolam dentro do próprio bloco no celular, sem empurrar a página. */
+.history {
+  overflow-x: auto;
+}
 .table tr.mine {
   background: var(--info-bg);
 }
@@ -551,9 +575,13 @@ label.block {
 }
 .map-layout {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr);
+  /* Duas colunas quando cabem; senão o detalhe desce para baixo do mapa (o card pode ser estreito). */
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
   align-items: start;
+}
+.map-layout > * {
+  min-width: 0;
 }
 .map {
   width: 100%;
@@ -731,5 +759,30 @@ label.block {
 @media (max-width: 720px) {
   .map-layout {
     grid-template-columns: 1fr;
+  }
+}
+/* A barra do topo ganhou colunas nos marcos seguintes; estas regras vêm depois para valerem. */
+@media (max-width: 900px) {
+  .topbar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .topbar .term,
+  .topbar .controls {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 720px) {
+  .topbar {
+    gap: 10px 16px;
+    padding: 12px 14px;
+  }
+  .topbar > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .topbar .controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
   }
 }

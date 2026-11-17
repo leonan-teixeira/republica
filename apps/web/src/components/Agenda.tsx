@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import type { GameEvent, Office } from "@republica/contracts";
 import { agendaKindLabel, buildAgenda } from "../lib/agenda";
 import { describeGameTime } from "../lib/calendar";
-import { OFFICE_INFO } from "../lib/selectors";
 import type { WorldView } from "../lib/world";
 
 interface Props {
@@ -21,7 +20,7 @@ export function Agenda({ events, world, office, participantId, gameTimeMs, nameO
   return (
     <section className="card agenda">
       <h2>Agenda</h2>
-      {office && <p className="muted small">{OFFICE_INFO[office].summary}</p>}
+      <p className="muted small">O que pede você ou está para acontecer, pelo prazo mais próximo.</p>
       {shown.length === 0 ? (
         <p className="muted small">Nada pede você agora. O tempo segue para todos ao mesmo tempo.</p>
       ) : (

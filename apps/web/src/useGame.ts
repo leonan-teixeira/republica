@@ -64,6 +64,12 @@ export function useGame() {
   const [session, setSession] = useState<Session | null>(null);
   const [connection, setConnection] = useState<"connecting" | "online" | "offline">("connecting");
   const [error, setError] = useState<string | null>(null);
+  // O aviso de erro aparece flutuando perto de onde a pessoa está; some sozinho depois de um tempo.
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(null), 8000);
+    return () => clearTimeout(t);
+  }, [error]);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const socketRef = useRef<Socket | null>(null);
   const sessionRef = useRef<Session | null>(null);
@@ -201,5 +207,6 @@ export function useGame() {
     socketRef.current?.disconnect().connect();
   }, [adopt]);
 
-  return { game, room, session, connection, error, createRoom, joinRoom, startMatch, addBot, removeBot, sendCommand, chat, sendChat, leave };
+  const dismissError = useCallback(() => setError(null), []);
+  return { game, room, session, connection, error, dismissError, createRoom, joinRoom, startMatch, addBot, removeBot, sendCommand, chat, sendChat, leave };
 }

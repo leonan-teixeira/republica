@@ -6,7 +6,7 @@ import { deliverCards, PRIORITY, scheduleAt } from "./game";
 import { DECK_PRIORITY } from "./deck";
 import { scheduleElectionCalendar } from "./election";
 import { assignObjectives, SESSION_CHECK_PRIORITY } from "./summary";
-import { INTEGRITY_AUDIT_PRIORITY, INTEGRITY_OFFER_PRIORITY } from "./integrity";
+import { INTEGRITY_AUDIT_PRIORITY, INTEGRITY_OFFER_PRIORITY, resourcesEvent } from "./integrity";
 import { POPULATION_PRIORITY } from "./population";
 import { assignOffices, type OfficeAssignment } from "./offices";
 import { appendEvents, type EventDraft, type MatchState } from "./pipeline";
@@ -98,6 +98,10 @@ export function startMatch(input: StartMatchInput): { state: MatchState; assignm
       payload: { office: a.office, occupant: a.occupant },
     })),
     ...objectives.events,
+    // Cada um recebe a própria influência inicial (privada); sem isso o gabinete mostrava 0 até a primeira mudança.
+    ...Object.keys(w.characters)
+      .sort()
+      .map((id) => resourcesEvent(state, id)),
     ...delivered.events,
     ...[...botIds].sort().map((id) => ({
       type: "agent.took_over",
