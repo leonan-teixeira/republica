@@ -1,4 +1,4 @@
-import { DECK, ELECTION, GAME_MONTH_MS, INTEGRITY } from "@republica/config";
+import { DECK, ELECTION, GAME_MONTH_MS, INFLUENCE, INTEGRITY } from "@republica/config";
 import {
   CampaignActPayloadSchema,
   ElectionRegisterPayloadSchema,
@@ -12,7 +12,7 @@ import {
 } from "@republica/contracts";
 import { cardView, PRIORITY, scheduleAt } from "./game";
 import { DECK_PRIORITY } from "./deck";
-import { INTEGRITY_AUDIT_PRIORITY, INTEGRITY_OFFER_PRIORITY } from "./integrity";
+import { gainInfluence, INTEGRITY_AUDIT_PRIORITY, INTEGRITY_OFFER_PRIORITY } from "./integrity";
 import { news } from "./news";
 import { nextFloat, nextInt, type RngState } from "./rng";
 import type { CommandHandler, EventDraft, HandlerOutcome, MatchState, ScheduledHandler } from "./pipeline";
@@ -497,6 +497,12 @@ const electionClose: ScheduledHandler = (state, event) => {
     characters[id] = { ...ch, elections: { ran: ch.elections.ran + 1, won: ch.elections.won + (fixed.has(id) ? 1 : 0) } };
   }
   next = withWorld(next, { ...next.world, characters });
+  // Vencer a eleição dá capital político.
+  for (const id of [...fixed.keys()].sort()) {
+    const g = gainInfluence(next, id, INFLUENCE.electionWon);
+    next = g.state;
+    events.push(...g.events);
+  }
 
   // 8. Novo mandato.
   const length = w.termMonths - Math.round(w.election.termStartMs / GAME_MONTH_MS);

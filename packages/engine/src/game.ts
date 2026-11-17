@@ -1,4 +1,4 @@
-import { ECONOMY, GAME_MONTH_MS, toCents } from "@republica/config";
+import { ECONOMY, GAME_MONTH_MS, INFLUENCE, toCents } from "@republica/config";
 import {
   CardRespondPayloadSchema,
   OFFICE_LABELS,
@@ -12,7 +12,7 @@ import {
   type RegionId,
 } from "@republica/contracts";
 import { getCard } from "@republica/content";
-import { resolveScheme, resourcesEvent } from "./integrity";
+import { gainInfluence, resolveScheme, resourcesEvent } from "./integrity";
 import { changeIndicator } from "./population";
 import { news } from "./news";
 import type { CommandHandler, EventDraft, MatchState, ScheduledHandler } from "./pipeline";
@@ -562,7 +562,7 @@ export const cardRespondHandler: CommandHandler<{ cardId: string; optionId: stri
       return {
         accepted: false,
         code: "INSUFFICIENT_FUNDS",
-        message: `Influência insuficiente: a opção custa ${influenceCost} e você tem ${me?.influence ?? 0}. Influência vem de acordos, denúncias e boas decisões.`,
+        message: `Influência insuficiente: a opção custa ${influenceCost} e você tem ${me?.influence ?? 0}. Influência vem de leis sancionadas, obras entregues, crises resolvidas, vitórias eleitorais, denúncias e do tempo no cargo.`,
       };
     }
 
@@ -765,6 +765,7 @@ const projectComplete: ScheduledHandler = (state, event) => {
       payload: { projectId, title: project.title, region: project.regionId, executorOffice: project.executorOffice, executorParticipantId: project.executorParticipantId },
     },
   ];
+  const crisisWasOpen = project.crisisId ? next.world.crises[project.crisisId]?.status !== "ENDED" : false;
   const fx = applyEffects(next, option.effects, "ON_COMPLETION", {
     regionId: project.regionId,
     crisisId: project.crisisId,
@@ -774,6 +775,12 @@ const projectComplete: ScheduledHandler = (state, event) => {
   });
   next = fx.state;
   events.push(...fx.events);
+  // Influência por entregar: obra concluída, ou resposta que de fato encerrou a crise.
+  const crisisClosedNow = crisisWasOpen && next.world.crises[project.crisisId as string]?.status === "ENDED";
+  const reward = project.crisisId ? (crisisClosedNow ? INFLUENCE.crisisResolved : 0) : INFLUENCE.projectCompleted;
+  const gained = gainInfluence(next, project.executorParticipantId, reward);
+  next = gained.state;
+  events.push(...gained.events);
   events.push(news("RESULT", project.crisisId ? `Resposta concluída: ${project.title}, região ${REGION_LABELS[project.regionId]}.` : `Obra concluída: ${project.title}, região ${REGION_LABELS[project.regionId]}.`, cause));
   return { state: next, events };
 };
@@ -924,6 +931,15 @@ const economyMonthly: ScheduledHandler = (state, event) => {
         id: `month-${month}`,
       }),
     );
+  }
+
+  // Ganho passivo de influência por estar no cargo (pequeno: não substitui atuar).
+  if (month > 0 && month % INFLUENCE.passiveEveryMonths === 0) {
+    for (const id of Object.keys(next.world.characters).sort()) {
+      const g = gainInfluence(next, id, INFLUENCE.passiveGain);
+      next = g.state;
+      events.push(...g.events);
+    }
   }
 
   if (month < w.termMonths) {

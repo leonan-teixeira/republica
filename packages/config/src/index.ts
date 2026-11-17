@@ -31,9 +31,10 @@ export const toCents = (credits: number): number => Math.round(credits * CENTS_P
 /** Parâmetros fictícios de 02-SISTEMAS-E-BALANCEAMENTO. Regras não carregam números. */
 export const ECONOMY = {
   initialTreasuryCredits: 100,
-  /** receita = incomeBase + atividade / activityDivisor (créditos por mês) */
-  incomeBaseCredits: 8,
-  incomeActivityDivisor: 25,
+  /** receita = incomeBase + atividade / activityDivisor (créditos por mês). Com atividade 50: 5 + 5 = 10. */
+  incomeBaseCredits: 5,
+  // +10 de atividade = +1 crédito por mês: investir na economia tem retorno visível.
+  incomeActivityDivisor: 10,
   baseMonthlyCostCredits: 8,
   initialEconomicActivity: 50,
   initialRegionServices: 50,
@@ -140,7 +141,8 @@ export const INTEGRITY = {
   restrictionMonths: 12,
   guiltyStabilityLoss: 2,
   reportTrustGain: 3,
-  reportInfluenceGain: 2,
+  // Denunciar rende mais influência que aceitar (scheme influenceGain = 2).
+  reportInfluenceGain: 3,
 } as const;
 
 /** Eleições e sucessão (02-SISTEMAS, seções 13 e 14). Os meses contam a partir do fim do mandato. */
@@ -202,7 +204,7 @@ export const SESSION = {
   /** Votação da sala ao fim do mandato, antes de continuar por padrão. */
   continuationVoteMonths: 2,
   /** Ver objetivos: progresso de 0 a 100 em relação a estas metas. */
-  objectives: { servicesTarget: 65, infrastructureTarget: 2, influenceTarget: 60, clandestineTargetCredits: 8 },
+  objectives: { servicesTarget: 65, infrastructureTarget: 2, influenceTarget: 70, clandestineTargetCredits: 8 },
 } as const;
 
 /** Roteiro da demonstração do Marco 2. */
@@ -214,3 +216,22 @@ export const DEMO_SCHEDULE = {
 export function speedMultiplier(config: MatchConfig): number {
   return GAME_MONTH_MS / (config.realSecondsPerMonth * 1000);
 }
+
+/**
+ * Ganhos de influência por boa atuação (02-SISTEMAS, Ajuste pós-Marco 8). A influência se gasta em
+ * acordos, negociações e respostas de crise; estas são as fontes honestas que a repõem.
+ */
+export const INFLUENCE = {
+  /** Ganho passivo por estar no cargo, a cada `passiveEveryMonths` meses. */
+  passiveGain: 1,
+  passiveEveryMonths: 2,
+  /** Autor de projeto de lei sancionado. */
+  billSanctionedAuthor: 3,
+  /** Executor de obra concluída. */
+  projectCompleted: 2,
+  /** Quem concluiu a resposta que encerrou uma crise. */
+  crisisResolved: 2,
+  /** Vencedor de eleição, por cargo conquistado. */
+  electionWon: 5,
+  max: 100,
+} as const;

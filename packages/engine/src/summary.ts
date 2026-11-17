@@ -40,7 +40,7 @@ export const OBJECTIVES: readonly ObjectiveDef[] = [
   { id: "SERVICES", label: "Melhorar os serviços públicos", description: "Levar a média dos serviços públicos do país a 65 pontos, com leis, obras e respostas a crises.", secret: false },
   { id: "INFRASTRUCTURE", label: "Entregar infraestrutura", description: "Concluir 2 programas de infraestrutura que você propôs, sancionou ou apoiou.", secret: false },
   { id: "ELECTION", label: "Vencer uma eleição", description: "Ganhar a disputa pelo cargo que você escolher ao fim de um mandato.", secret: false },
-  { id: "INFLUENCE", label: "Aumentar a influência", description: "Chegar a 60 de influência, por acordos, denúncias e boas decisões.", secret: true },
+  { id: "INFLUENCE", label: "Aumentar a influência", description: "Chegar a 70 de influência, com leis sancionadas, obras entregues, crises resolvidas, eleições e denúncias.", secret: true },
   { id: "CLANDESTINE", label: "Acumular recursos clandestinos", description: "Juntar 8 créditos de recursos pessoais reservados. Isso envolve riscos.", secret: true },
 ];
 

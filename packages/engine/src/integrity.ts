@@ -1,4 +1,4 @@
-import { GAME_MONTH_MS, INTEGRITY, toCents } from "@republica/config";
+import { GAME_MONTH_MS, INFLUENCE, INTEGRITY, toCents } from "@republica/config";
 import {
   CourtVotePayloadSchema,
   InvestigationOpenPayloadSchema,
@@ -34,6 +34,16 @@ function putCharacter(state: MatchState, id: string, patch: Partial<Character>):
   const c = state.world.characters[id];
   if (!c) return state;
   return withWorld(state, { ...state.world, characters: { ...state.world.characters, [id]: { ...c, ...patch } } });
+}
+
+/** Soma influência a um personagem (limitada a 0..100) e avisa só a ele. Sem personagem ou sem ganho, nada muda. */
+export function gainInfluence(state: MatchState, id: string | null | undefined, amount: number): { state: MatchState; events: EventDraft[] } {
+  const ch = id ? state.world.characters[id] : undefined;
+  if (!id || !ch || amount === 0) return { state, events: [] };
+  const influence = Math.min(INFLUENCE.max, Math.max(0, ch.influence + amount));
+  if (influence === ch.influence) return { state, events: [] };
+  const next = withWorld(state, { ...state.world, characters: { ...state.world.characters, [id]: { ...ch, influence } } });
+  return { state: next, events: [resourcesEvent(next, id)] };
 }
 
 /** Só o próprio personagem vê influência e recursos pessoais. */

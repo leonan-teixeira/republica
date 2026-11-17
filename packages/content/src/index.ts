@@ -111,7 +111,7 @@ const RAW_CARDS: unknown[] = [
     scheme: {
       conduct: "Acelerar a contratação sem concorrência e escolher a empresa indicada.",
       advantageCredits: 4,
-      influenceGain: 3,
+      influenceGain: 2,
       baseStrength: 45,
       riskLabel: "moderado",
     },
@@ -149,7 +149,7 @@ const RAW_CARDS: unknown[] = [
     scheme: {
       conduct: "Dar atenção preferencial a um assunto indicado pelo lobista.",
       advantageCredits: 3,
-      influenceGain: 5,
+      influenceGain: 2,
       baseStrength: 45,
       riskLabel: "alto",
     },

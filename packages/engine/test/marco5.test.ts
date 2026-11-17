@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MATCH_CONFIG, GAME_MONTH_MS, INTEGRITY } from "@republica/config";
+import { DEFAULT_MATCH_CONFIG, GAME_MONTH_MS, INFLUENCE, INTEGRITY } from "@republica/config";
 import { SCHEME_CARD_IDS } from "@republica/content";
 import type { Office } from "@republica/contracts";
 import {
@@ -101,7 +101,7 @@ describe("proposta clandestina", () => {
     const s = r.state;
     const me = s.world.characters[o.pid]!;
     expect(me.personalFunds).toBe(400);
-    expect(me.influence).toBe(33);
+    expect(me.influence).toBe(32); // 30 + influenceGain 2
     expect(Object.values(s.world.schemes)).toHaveLength(1);
     expect(Object.values(s.world.schemes)[0]).toMatchObject({ status: "HIDDEN", strength: 45, participantId: o.pid });
 
@@ -286,7 +286,9 @@ describe("colegiado e consequências", () => {
     const { s, pid } = decide(85);
     const me = s.world.characters[pid]!;
     expect(me.trust).toBe(50 - INTEGRITY.guiltyTrustLoss);
-    expect(me.influence).toBe(33 - INTEGRITY.guiltyInfluenceLoss);
+    // Ganho passivo dos meses decorridos até a decisão entra na conta.
+    const passive = ofType(s, "economy.monthly").filter((e) => (e.payload as { month: number }).month % INFLUENCE.passiveEveryMonths === 0).length * INFLUENCE.passiveGain;
+    expect(me.influence).toBe(33 + passive - INTEGRITY.guiltyInfluenceLoss); // 33 injetado em withOpenCase
     expect(me.personalFunds).toBe(200); // multa de 50% de 400
     expect(me.candidacyRestrictedUntilMs).toBe(s.clock.gameTimeMs - 0.01 * MONTH_REAL_MS * s.clock.speedMultiplier + INTEGRITY.restrictionMonths * GAME_MONTH_MS);
     expect(s.world.indicators.stability).toBe(70 - INTEGRITY.guiltyStabilityLoss);

@@ -16,7 +16,7 @@ Indicadores entre 0 e 100:
 Recursos:
 - Tesouro inicial: 100 créditos públicos.
 - Dívida inicial: 0.
-- Influência inicial de cada personagem: 30.
+- Influência inicial de cada personagem: 30 (ver seção 3.1).
 - Recursos clandestinos iniciais: 0.
 
 Créditos são unidades abstratas, sem equivalência com reais.
@@ -45,9 +45,12 @@ Isso é uma simplificação explícita, não um dado demográfico.
 
 A cada mês do jogo:
 
-receita = 8 + atividadeEconomica / 25
+receita = 5 + atividadeEconomica / 10
 custoBase = 8
 saldoMensal = receita - custoBase - manutencaoDosProgramas
+
+Com atividade 50 o saldo é +2 por mês, como antes; cada +10 de atividade
+vale +1 crédito por mês (ajuste pós-Marco 8: antes eram necessários +25).
 
 Valores intermediários usam precisão decimal.
 Arredondamento somente na apresentação ou conforme regra financeira central.
@@ -74,6 +77,25 @@ Se não houver saldo para despesas recorrentes:
 
 Dívida exige uma ação específica com limite e custo explícitos.
 O MVP pode manter empréstimos desativados.
+
+## 3.1 Influência
+
+Influência é capital político pessoal, de 0 a 100, visível só ao dono.
+Gasta-se em acordos de bancada, negociações, entrevistas, encaminhamento
+de denúncias e algumas respostas de crise (custos nas cartas).
+
+Ganhos (ajuste pós-Marco 8):
+- +1 a cada 2 meses por estar no cargo.
+- +3 para o autor de projeto de lei sancionado.
+- +2 para quem executa uma obra concluída.
+- +2 para quem conclui a resposta que encerra uma crise (fim natural não rende).
+- +5 por eleição vencida.
+- +3 por denunciar uma proposta clandestina.
+- +2 por aceitar uma proposta clandestina: sempre menos que denunciar.
+
+Perdas: condenação (-15) e os custos das cartas.
+Objetivo pessoal "Aumentar a influência": chegar a 70. Só o ganho passivo
+de um mandato inteiro leva a cerca de 53, então é preciso atuar.
 
 ## 4. Efeitos e causalidade
 

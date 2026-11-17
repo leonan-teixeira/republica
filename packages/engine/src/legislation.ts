@@ -1,4 +1,4 @@
-import { GAME_MONTH_MS, LEGISLATION, POPULATION, toCents } from "@republica/config";
+import { GAME_MONTH_MS, INFLUENCE, LEGISLATION, POPULATION, toCents } from "@republica/config";
 import {
   BillAmendPayloadSchema,
   BillProposePayloadSchema,
@@ -24,6 +24,7 @@ import {
 import { baseSupport, bancadasOf, type Bancada } from "@republica/content";
 import { changeRegionServices, scheduleAt } from "./game";
 import { changeIndicator, creditShares } from "./population";
+import { gainInfluence } from "./integrity";
 import { news } from "./news";
 import type { CommandHandler, EventDraft, HandlerOutcome, MatchState, ScheduledHandler } from "./pipeline";
 import { nextInt } from "./rng";
@@ -514,6 +515,10 @@ function enact(state: MatchState, bill: Bill, now: number, auto: boolean): Out |
       program: funded ? { investment: bill.investment, completesAtGameTimeMs: program.completesAtMs } : null,
     },
   });
+  // Influência para quem propôs uma lei que virou realidade.
+  const credit = gainInfluence(next, bill.authorParticipantId, INFLUENCE.billSanctionedAuthor);
+  next = credit.state;
+  events.push(...credit.events);
   const how = auto ? "entrou em vigor por sanção automática (o prazo de sanção terminou)" : "foi sancionado pela Presidência";
   events.push(
     news(

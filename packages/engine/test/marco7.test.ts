@@ -282,7 +282,7 @@ describe("objetivos pessoais e pontuação", () => {
     const regions = (v: number) => Object.fromEntries(["NORTE", "NORDESTE", "CENTRO_OESTE", "SUDESTE", "SUL"].map((r) => [r, { publicServices: v }]));
     expect(objectiveProgress(withObj("SERVICES", {}, { regions: regions(65) }).world, pid)).toBe(100);
     expect(objectiveProgress(withObj("SERVICES", {}, { regions: regions(57.5) }).world, pid)).toBeCloseTo(50);
-    expect(objectiveProgress(withObj("INFLUENCE", { influence: 60 }).world, pid)).toBe(100);
+    expect(objectiveProgress(withObj("INFLUENCE", { influence: 70 }).world, pid)).toBe(100);
     expect(objectiveProgress(withObj("INFLUENCE", { influence: 30 }).world, pid)).toBe(0);
     expect(objectiveProgress(withObj("CLANDESTINE", { personalFunds: 400 }).world, pid)).toBe(50);
     expect(objectiveProgress(withObj("ELECTION").world, pid)).toBe(0);
@@ -299,7 +299,7 @@ describe("objetivos pessoais e pontuação", () => {
     const ch = base.world.characters[pid]!;
     const w = {
       ...base.world,
-      characters: { ...base.world.characters, [pid]: { ...ch, objective: "INFLUENCE", influence: 60, trust: 80, elections: { ran: 2, won: 1 } } },
+      characters: { ...base.world.characters, [pid]: { ...ch, objective: "INFLUENCE", influence: 70, trust: 80, elections: { ran: 2, won: 1 } } },
     };
     const s = scoreOf(w, pid, true);
     expect(s).toMatchObject({ contribution: 50, trust: 80, objective: 100, trajectory: 50 });

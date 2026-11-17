@@ -414,7 +414,8 @@ describe("marco 5: proposta clandestina pela rede", () => {
     for (const c of cs) {
       const types = flat(c).map((e: any) => e.type);
       if (c === cs[i]) expect(types).toContain("scheme.accepted");
-      else for (const t of ["scheme.accepted", "evidence.created", "resources.updated"]) expect(types).not.toContain(t);
+      // resources.updated agora chega a todos (ganho passivo), mas só o do próprio jogador; o esquema não vaza.
+      else for (const t of ["scheme.accepted", "evidence.created"]) expect(types).not.toContain(t);
       expect(types).not.toContain("evidence.created"); // nem o dono recebe a evidência oculta
     }
     // O snapshot do outro jogador também não revela nada.

@@ -387,7 +387,7 @@ describe("economia mensal", () => {
     s = { ...s, world: { ...s.world, treasury: 100, economicActivity: -1_000 } };
     s = advance(s, 1);
     expect(s.world.treasury).toBe(0);
-    expect(ofType(s, "budget.shortfall")[0]!.payload).toMatchObject({ shortfall: 3_900 });
+    expect(ofType(s, "budget.shortfall")[0]!.payload).toMatchObject({ shortfall: 10_200 }) // em centavos: 100 + (500 - 10_000) - 800;
     expect(ofType(s, "feed.created").some((e) => (e.payload as any).category === "CRITICISM")).toBe(true);
   });
 
