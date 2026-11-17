@@ -157,7 +157,7 @@ export const ELECTION = {
   monthlyCampaignUnits: 1,
   /** Eleitores virtuais por região em cada disputa. */
   votersPerRegion: 200,
-  /** Quanto maior, mais a nota decide e menos o acaso. */
+  /** Softmax por eleitor: quanto menor, mais a nota decide e menos o acaso. */
   temperature: 6,
   weights: { approval: 0.4, trust: 0.25, deliveries: 0.25, campaign: 0.1 },
   /** Entregas e promessas: 50 + pontos por resultado atribuído + bônus por promessa. */

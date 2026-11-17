@@ -602,3 +602,8 @@ Migrações precisam ser explícitas.
 - `npm run report` lista as salas; `npm run report -- <CÓDIGO>` mostra o relatório da partida (`--json` para dados, `--file backup.json` para ler um backup em vez do banco). No servidor: `set -a; . /etc/republica.env; set +a; npm run report -- <CÓDIGO>`.
 - Mede por jogador: ações próprias e do agente, maior tempo parado (meses de jogo), fração de meses com ação, cartas respondidas/expiradas, recusas por regra (recibos), assunções por ausência e aprovação (início, fim, mínimo, máximo). Na partida: movimentação de leis, crises, obras, cartas/crises novas por mês, pausas, continuidade e indicadores.
 - Recusas por formato inválido antes do handler não geram recibo e não entram na conta. Partidas anteriores a esta versão não têm `command.accepted`: o relatório avisa.
+
+## Simulador de balanceamento
+
+- `npm run simulate -- [--runs 20] [--players 6] [--months 52] [--seed 1] [--json]` joga partidas inteiras só com bots, em memória (nada é salvo), e mostra média, mínimo e máximo de: tesouro (mínimo, fim, meses abaixo de 10), leis por desfecho, obras, crises, disputas eleitorais vencidas por jogador, influência, serviços, indicadores, objetivos cumpridos por tipo e veredito.
+- Bots jogam no modo simples (sem apoio, emenda, promessa, campanha ou esquema): os números são um piso de atividade, não o jogo de pessoas. Serve para comparar antes e depois de mexer em `@republica/config`.
