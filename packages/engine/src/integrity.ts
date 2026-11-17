@@ -10,6 +10,7 @@ import {
 import { getCard, SCHEME_CARD_IDS } from "@republica/content";
 import { deliverCards, scheduleAt } from "./game";
 import { news } from "./news";
+import { oppositionReportBonus } from "./parties";
 import type { CommandHandler, EventDraft, HandlerOutcome, MatchState, ScheduledHandler } from "./pipeline";
 import { changeIndicator } from "./population";
 import { nextInt } from "./rng";
@@ -78,7 +79,7 @@ export function resolveScheme(start: MatchState, card: CardInstance, action: Sch
     let state = withWorld(start, { ...w, counters: { ...w.counters, scheme: n } });
     state = putCharacter(state, actor, {
       trust: clamp(me.trust + INTEGRITY.reportTrustGain, 0, 100),
-      influence: clamp(me.influence + INTEGRITY.reportInfluenceGain, 0, 100),
+      influence: clamp(me.influence + INTEGRITY.reportInfluenceGain + oppositionReportBonus(w, actor), 0, 100),
     });
     return {
       state,

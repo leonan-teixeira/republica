@@ -7,6 +7,7 @@ import { DECK_PRIORITY } from "./deck";
 import { scheduleElectionCalendar } from "./election";
 import { assignObjectives, SESSION_CHECK_PRIORITY } from "./summary";
 import { INTEGRITY_AUDIT_PRIORITY, INTEGRITY_OFFER_PRIORITY, resourcesEvent } from "./integrity";
+import { applyParties, type PartyInput } from "./parties";
 import { POPULATION_PRIORITY } from "./population";
 import { assignOffices, type OfficeAssignment } from "./offices";
 import { appendEvents, type EventDraft, type MatchState } from "./pipeline";
@@ -21,6 +22,8 @@ export interface StartMatchInput {
   readonly config: MatchConfig;
   /** Participantes que são bots (subconjunto de participantIds): começam com o agente virtual. */
   readonly botIds?: readonly string[];
+  /** Partidos formados no lobby, com seus membros. */
+  readonly parties?: readonly PartyInput[];
 }
 
 export function startMatch(input: StartMatchInput): { state: MatchState; assignments: OfficeAssignment[] } {
@@ -78,6 +81,8 @@ export function startMatch(input: StartMatchInput): { state: MatchState; assignm
 
   const objectives = assignObjectives(state);
   state = objectives.state;
+  const parties = applyParties(state.world, input.parties ?? []);
+  state = { ...state, world: parties.world };
 
   const w = state.world;
   const events: EventDraft[] = [
@@ -97,6 +102,7 @@ export function startMatch(input: StartMatchInput): { state: MatchState; assignm
       visibility: "PUBLIC" as const,
       payload: { office: a.office, occupant: a.occupant },
     })),
+    ...parties.events,
     ...objectives.events,
     // Cada um recebe a própria influência inicial (privada); sem isso o gabinete mostrava 0 até a primeira mudança.
     ...Object.keys(w.characters)

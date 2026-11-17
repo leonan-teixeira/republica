@@ -38,7 +38,12 @@ export function App() {
           feedback={feedback}
         />
       ) : (
-        <Lobby room={g.room} participantId={g.session.participantId} onStart={g.startMatch} onAddBot={g.addBot} onRemoveBot={g.removeBot} onLeave={g.leave} />
+        <Lobby room={g.room} participantId={g.session.participantId} onStart={g.startMatch} onAddBot={g.addBot} onRemoveBot={g.removeBot}
+          onLeave={g.leave}
+          onCreateParty={g.createParty}
+          onJoinParty={g.joinParty}
+          onLeaveParty={g.leaveParty}
+        />
       )}
     </div>
   );

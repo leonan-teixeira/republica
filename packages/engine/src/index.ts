@@ -8,6 +8,7 @@ export * from "./legislation";
 export * from "./match";
 export * from "./news";
 export * from "./offices";
+export * from "./parties";
 export * from "./pause";
 export * from "./pipeline";
 export * from "./population";

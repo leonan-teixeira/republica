@@ -534,6 +534,59 @@ label.block {
   padding: 4px 6px;
   border-bottom: 1px solid var(--line);
 }
+/* Partidos */
+.chip-governing {
+  background: var(--info-bg);
+  color: var(--text);
+  margin-left: 6px;
+}
+.chip-opposition {
+  background: var(--err-bg);
+  color: var(--err-text);
+  margin-left: 6px;
+}
+.parties {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 12px;
+}
+.parties > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.parties > li.mine strong {
+  color: var(--accent);
+}
+.parties p {
+  margin: 2px 0 0;
+}
+.party-form {
+  display: grid;
+  gap: 8px;
+}
+.party-form input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  box-sizing: border-box;
+  text-transform: uppercase;
+}
+.party-form .side {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.party-form .side legend {
+  margin-bottom: 4px;
+}
 /* Questionário do teste */
 .feedback {
   padding-left: 20px;

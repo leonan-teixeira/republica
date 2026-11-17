@@ -1,4 +1,5 @@
 import type { RoomView } from "../useGame";
+import { Parties } from "./Parties";
 
 interface Props {
   room: RoomView;
@@ -7,9 +8,13 @@ interface Props {
   onAddBot: () => void;
   onRemoveBot: (participantId: string) => void;
   onLeave: () => void;
+  onCreateParty: (sigla: string, opposition: boolean) => void;
+  onJoinParty: (partyId: string) => void;
+  onLeaveParty: () => void;
 }
 
-export function Lobby({ room, participantId, onStart, onAddBot, onRemoveBot, onLeave }: Props) {
+export function Lobby({ room, participantId, onStart, onAddBot, onRemoveBot, onLeave, onCreateParty, onJoinParty, onLeaveParty }: Props) {
+  const siglaOf = (partyId: string | null | undefined) => room.parties?.find((x) => x.id === partyId)?.sigla ?? null;
   const isOwner = room.ownerParticipantId === participantId;
   const count = room.participants.length;
   const missing = Math.max(0, room.minHumans - count);
@@ -38,6 +43,7 @@ export function Lobby({ room, participantId, onStart, onAddBot, onRemoveBot, onL
                 {p.displayName}
                 {p.id === participantId && " (você)"}
                 {p.id === room.ownerParticipantId && " · anfitrião"}
+                {siglaOf(p.partyId) && <span className="muted small"> · {siglaOf(p.partyId)}</span>}
               </span>
               {p.bot ? (
                 isOwner ? (
@@ -81,6 +87,8 @@ export function Lobby({ room, participantId, onStart, onAddBot, onRemoveBot, onL
           </p>
         )}
       </section>
+
+      <Parties room={room} participantId={participantId} onCreate={onCreateParty} onJoin={onJoinParty} onLeave={onLeaveParty} />
 
       <button className="link" onClick={onLeave}>
         Sair da sala

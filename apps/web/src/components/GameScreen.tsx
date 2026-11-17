@@ -50,6 +50,7 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
   const now = useNow(250);
   const names = useMemo(() => new Map(room.participants.map((p) => [p.id, p])), [room.participants]);
   const nameOf = (id: string) => names.get(id)?.displayName ?? "Jogador";
+  const partyOf = (id: string) => room.parties?.find((p) => p.id === names.get(id)?.partyId) ?? null;
 
   const seats = useMemo(() => selectOffices(game.events), [game.events]);
   const world = useMemo(() => selectWorld(game.events), [game.events]);
@@ -186,6 +187,11 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
                         <>
                           <span className={connected ? "dot on" : "dot"} aria-hidden="true" />
                           {mine ? "Você" : nameOf(human.participantId)}
+                          {partyOf(human.participantId) && (
+                            <span className={partyOf(human.participantId)!.opposition ? "chip chip-opposition" : "chip chip-governing"}>
+                              {partyOf(human.participantId)!.sigla}
+                            </span>
+                          )}
                           {!connected && <span className="muted small"> · desconectado</span>}
                         </>
                       ) : (

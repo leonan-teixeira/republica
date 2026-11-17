@@ -47,6 +47,9 @@ export const SCHEMA_SQL = [
   )`,
   // Acrescentada depois da primeira versão: bancos existentes ganham a coluna sem perder dados.
   `alter table participants add column if not exists is_bot boolean not null default false`,
+  // Partidos do lobby (acrescentados depois): bancos existentes ganham as colunas sem perder dados.
+  `alter table participants add column if not exists party_id text`,
+  `alter table rooms add column if not exists parties jsonb not null default '[]'::jsonb`,
   `create table if not exists matches (
     room_code text primary key,
     match_id text not null,
@@ -143,11 +146,12 @@ export class PostgresRoomRepository implements RoomRepository {
     if (fence === undefined) {
       // Sala nova: se o código já existe, outro processo a criou antes (violação de chave única, 23505).
       try {
-        await c.query(`insert into rooms (code, owner_participant_id, status, config, fence) values ($1, $2, $3, $4::jsonb, 1)`, [
+        await c.query(`insert into rooms (code, owner_participant_id, status, config, fence, parties) values ($1, $2, $3, $4::jsonb, 1, $5::jsonb)`, [
           room.code,
           room.ownerParticipantId,
           room.status,
           json(room.config),
+          json(room.parties ?? []),
         ]);
       } catch (e) {
         if (isUniqueViolation(e)) throw new FencedOutError(room.code);
@@ -156,8 +160,8 @@ export class PostgresRoomRepository implements RoomRepository {
       this.pendingFence = { code: room.code, fence: 1 };
     } else {
       const updated = await c.query(
-        `update rooms set owner_participant_id = $2, status = $3, config = $4::jsonb, updated_at = now() where code = $1 and fence = $5 returning code`,
-        [room.code, room.ownerParticipantId, room.status, json(room.config), fence],
+        `update rooms set owner_participant_id = $2, status = $3, config = $4::jsonb, parties = $6::jsonb, updated_at = now() where code = $1 and fence = $5 returning code`,
+        [room.code, room.ownerParticipantId, room.status, json(room.config), fence, json(room.parties ?? [])],
       );
       if (updated.rows.length === 0) throw new FencedOutError(room.code);
     }
@@ -165,8 +169,8 @@ export class PostgresRoomRepository implements RoomRepository {
     await c.query(`delete from participants where room_code = $1`, [room.code]);
     for (const p of room.participants) {
       await c.query(
-        `insert into participants (room_code, id, display_name, token_hash, token_expires_at, is_bot) values ($1, $2, $3, $4, $5, $6)`,
-        [room.code, p.id, p.displayName, p.tokenHash, p.tokenExpiresAt, p.bot === true],
+        `insert into participants (room_code, id, display_name, token_hash, token_expires_at, is_bot, party_id) values ($1, $2, $3, $4, $5, $6, $7)`,
+        [room.code, p.id, p.displayName, p.tokenHash, p.tokenExpiresAt, p.bot === true, p.partyId ?? null],
       );
     }
 
@@ -233,11 +237,11 @@ export class PostgresRoomRepository implements RoomRepository {
 
   /** Leitura sem assumir salas: serve a backup e inspeção. */
   async readAll(): Promise<RoomRecord[]> {
-    const rooms = await this.pool.query(`select code, owner_participant_id, status, config from rooms order by code`);
+    const rooms = await this.pool.query(`select code, owner_participant_id, status, config, parties from rooms order by code`);
     const out: RoomRecord[] = [];
     for (const r of rooms.rows) {
       const participants = await this.pool.query(
-        `select id, display_name, token_hash, token_expires_at, is_bot from participants where room_code = $1 order by id`,
+        `select id, display_name, token_hash, token_expires_at, is_bot, party_id from participants where room_code = $1 order by id`,
         [r.code],
       );
       const matchRow = await this.pool.query(`select match_id, state_json from matches where room_code = $1`, [r.code]);
@@ -287,8 +291,13 @@ export class PostgresRoomRepository implements RoomRepository {
           tokenHash: p.token_hash,
           tokenExpiresAt: num(p.token_expires_at),
           ...(p.is_bot === true ? { bot: true } : {}),
+          ...(p.party_id ? { partyId: p.party_id } : {}),
         })),
         match,
+        ...(() => {
+          const parties = (typeof r.parties === "string" ? JSON.parse(r.parties) : r.parties) ?? [];
+          return parties.length > 0 ? { parties } : {};
+        })(),
       });
     }
     return out;

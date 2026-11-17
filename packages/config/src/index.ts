@@ -245,5 +245,14 @@ export const INFLUENCE = {
   crisisResolved: 2,
   /** Vencedor de eleição, por cargo conquistado. */
   electionWon: 5,
+  /** Partidos: efeitos leves, só em influência. */
+  party: {
+    /** Cada governista, a cada lei sancionada. */
+    governingLawSanctioned: 1,
+    /** Cada membro da oposição, quando um projeto de autor governista é rejeitado ou vetado. */
+    oppositionGovernmentBillDefeated: 1,
+    /** Extra para denúncia feita por alguém da oposição. */
+    oppositionReportBonus: 1,
+  },
   max: 100,
 } as const;

@@ -9,6 +9,15 @@ export interface ParticipantRecord {
   tokenExpiresAt: number;
   /** Vaga preenchida por bot: ninguém se conecta por ela; o agente virtual joga desde o início. */
   bot?: boolean;
+  /** Partido escolhido no lobby. */
+  partyId?: string | null;
+}
+
+/** Partido criado no lobby (sigla fictícia e lado). */
+export interface LobbyParty {
+  id: string;
+  sigla: string;
+  opposition: boolean;
 }
 
 export interface RoomRecord {
@@ -18,6 +27,8 @@ export interface RoomRecord {
   config: MatchConfig;
   participants: ParticipantRecord[];
   match: MatchState | null;
+  /** Partidos do lobby (ausente em salas antigas). */
+  parties?: LobbyParty[];
 }
 
 /**

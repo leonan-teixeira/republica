@@ -2,7 +2,7 @@ import { createServer, type Server as HttpServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { performance } from "node:perf_hooks";
 import { DEFAULT_MATCH_CONFIG, GAME_MONTH_MS, type MatchConfig } from "@republica/config";
-import { FeedbackSubmitSchema, type ErrorCode } from "@republica/contracts";
+import { FeedbackSubmitSchema, PartyCreateSchema, PartyJoinSchema, type ErrorCode } from "@republica/contracts";
 import {
   clockAnchor,
   officeOf,
@@ -281,6 +281,37 @@ export function createGameServer(options: GameServerOptions = {}) {
         const parsed = RemoveBotSchema.safeParse(payload);
         if (!parsed.success) throw new RoomError("INVALID_PAYLOAD", "Informe o bot.");
         await room.removeBot(participantId, parsed.data.participantId);
+        return { ok: true };
+      }),
+    );
+
+    socket.on(
+      "party.create",
+      handle(async (payload, session) => {
+        const { room, participantId } = need(session);
+        const parsed = PartyCreateSchema.safeParse(payload);
+        if (!parsed.success) throw new RoomError("INVALID_PAYLOAD", parsed.error.issues[0]?.message ?? "Partido inválido.");
+        const partyId = await room.createParty(participantId, parsed.data.sigla, parsed.data.opposition);
+        return { ok: true, partyId };
+      }),
+    );
+
+    socket.on(
+      "party.join",
+      handle(async (payload, session) => {
+        const { room, participantId } = need(session);
+        const parsed = PartyJoinSchema.safeParse(payload);
+        if (!parsed.success) throw new RoomError("INVALID_PAYLOAD", "Informe o partido.");
+        await room.joinParty(participantId, parsed.data.partyId);
+        return { ok: true };
+      }),
+    );
+
+    socket.on(
+      "party.leave",
+      handle(async (_payload, session) => {
+        const { room, participantId } = need(session);
+        await room.leaveParty(participantId);
         return { ok: true };
       }),
     );

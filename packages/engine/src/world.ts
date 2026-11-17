@@ -127,6 +127,15 @@ export interface Character {
   personalFunds: number;
   /** Restrição temporária de candidatura após decisão concluída (Marco 6). */
   candidacyRestrictedUntilMs: number | null;
+  /** Partido escolhido no lobby (ausente em partidas anteriores aos partidos). */
+  partyId?: string | null;
+}
+
+/** Partido criado no lobby: sigla fictícia e lado (oposição ou não). Público. */
+export interface Party {
+  id: string;
+  sigla: string;
+  opposition: boolean;
 }
 
 export type SchemeStatus = "HIDDEN" | "SUSPECTED" | "INVESTIGATED" | "RESOLVED";
@@ -227,6 +236,8 @@ export interface WorldState {
   /** Início da última crise, para o intervalo mínimo entre crises graves. */
   lastCrisisStartMs: number | null;
   counters: { card: number; project: number; crisis: number; bill: number; promise: number; scheme: number; case: number };
+  /** Partidos da partida (ausente em partidas anteriores aos partidos). */
+  parties?: Record<string, Party>;
 }
 
 const perRegion = (v: number): Record<RegionId, number> =>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import type { CommandResult } from "@republica/contracts";
+import type { CommandResult, PartyView } from "@republica/contracts";
 import {
   gameReducer,
   initialGame,
@@ -15,7 +15,8 @@ export interface RoomView {
   ownerParticipantId: string;
   minHumans: number;
   maxHumans: number;
-  participants: { id: string; displayName: string; connected: boolean; bot?: boolean }[];
+  participants: { id: string; displayName: string; connected: boolean; bot?: boolean; partyId?: string | null }[];
+  parties?: PartyView[];
 }
 
 export interface ChatMessage {
@@ -164,6 +165,9 @@ export function useGame() {
   const startMatch = useCallback(() => roomAction("room.start"), [roomAction]);
   const addBot = useCallback(() => roomAction("room.addBot"), [roomAction]);
   const removeBot = useCallback((participantId: string) => roomAction("room.removeBot", { participantId }), [roomAction]);
+  const createParty = useCallback((sigla: string, opposition: boolean) => roomAction("party.create", { sigla, opposition }), [roomAction]);
+  const joinParty = useCallback((partyId: string) => roomAction("party.join", { partyId }), [roomAction]);
+  const leaveParty = useCallback(() => roomAction("party.leave"), [roomAction]);
 
   const sendCommand = useCallback(
     async (type: string, payload: unknown): Promise<CommandResult | null> => {
@@ -235,5 +239,5 @@ export function useGame() {
   }, []);
 
   const dismissError = useCallback(() => setError(null), []);
-  return { game, room, session, connection, error, dismissError, createRoom, joinRoom, startMatch, addBot, removeBot, sendCommand, chat, sendChat, leave, submitFeedback, loadFeedback };
+  return { game, room, session, connection, error, dismissError, createRoom, joinRoom, startMatch, addBot, removeBot, createParty, joinParty, leaveParty, sendCommand, chat, sendChat, leave, submitFeedback, loadFeedback };
 }

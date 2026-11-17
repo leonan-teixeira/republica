@@ -15,7 +15,7 @@ import {
 import type { MatchConfig } from "@republica/config";
 import { Metrics, roomRef, silentLogger, type Logger } from "./observability";
 import { FencedOutError } from "./postgres";
-import type { RoomRecord, RoomRepository } from "./repository";
+import type { LobbyParty, RoomRecord, RoomRepository } from "./repository";
 
 export class RoomError extends Error {
   constructor(
@@ -52,8 +52,11 @@ export interface RoomView {
   ownerParticipantId: string;
   minHumans: number;
   maxHumans: number;
-  participants: { id: string; displayName: string; connected: boolean; bot: boolean }[];
+  participants: { id: string; displayName: string; connected: boolean; bot: boolean; partyId: string | null }[];
+  parties: LobbyParty[];
 }
+
+const MAX_PARTIES = 6;
 
 const BOT_NAMES = ["Bruno", "Carla", "Davi", "Elisa", "Fábio", "Gabi"];
 
@@ -150,8 +153,64 @@ export class Room {
         displayName: p.displayName,
         connected: this.connected.has(p.id),
         bot: p.bot === true,
+        partyId: p.partyId ?? null,
       })),
+      parties: this.record.parties ?? [],
     };
+  }
+
+  // ---------------------------------------------------------------- partidos (lobby)
+
+  private requireLobbyMember(actorId: string) {
+    if (this.record.status !== "LOBBY") throw new RoomError("FORBIDDEN", "Partidos só se formam no lobby, antes de a partida começar.");
+    const me = this.record.participants.find((p) => p.id === actorId);
+    if (!me) throw new RoomError("FORBIDDEN", "Você não está nesta sala.");
+    return me;
+  }
+
+  /** Partido sem membros some do lobby. */
+  private dropEmptyParties(): void {
+    const used = new Set(this.record.participants.map((p) => p.partyId).filter(Boolean));
+    this.record.parties = (this.record.parties ?? []).filter((p) => used.has(p.id));
+  }
+
+  /** Cria um partido (sigla única na sala) e entra nele. */
+  createParty(actorId: string, sigla: string, opposition: boolean): Promise<string> {
+    return this.run(async () => {
+      const me = this.requireLobbyMember(actorId);
+      const parties = (this.record.parties ??= []);
+      if (parties.some((p) => p.sigla === sigla)) throw new RoomError("FORBIDDEN", `Já existe o partido ${sigla} nesta sala. Entre nele ou escolha outra sigla.`);
+      if (parties.length >= MAX_PARTIES) throw new RoomError("FORBIDDEN", `A sala já tem ${MAX_PARTIES} partidos.`);
+      const id = randomUUID();
+      parties.push({ id, sigla, opposition });
+      me.partyId = id;
+      this.dropEmptyParties();
+      await this.deps.repo.save(this.record);
+      this.deps.listener.onRoom(this);
+      return id;
+    });
+  }
+
+  /** Entra num partido já criado (sai do anterior). */
+  joinParty(actorId: string, partyId: string): Promise<void> {
+    return this.run(async () => {
+      const me = this.requireLobbyMember(actorId);
+      if (!(this.record.parties ?? []).some((p) => p.id === partyId)) throw new RoomError("FORBIDDEN", "Partido não encontrado.");
+      me.partyId = partyId;
+      this.dropEmptyParties();
+      await this.deps.repo.save(this.record);
+      this.deps.listener.onRoom(this);
+    });
+  }
+
+  leaveParty(actorId: string): Promise<void> {
+    return this.run(async () => {
+      const me = this.requireLobbyMember(actorId);
+      me.partyId = null;
+      this.dropEmptyParties();
+      await this.deps.repo.save(this.record);
+      this.deps.listener.onRoom(this);
+    });
   }
 
   private run<T>(fn: () => T | Promise<T>): Promise<T> {
@@ -216,6 +275,7 @@ export class Room {
       const i = this.record.participants.findIndex((p) => p.id === botId && p.bot === true);
       if (i < 0) throw new RoomError("FORBIDDEN", "Bot não encontrado.");
       this.record.participants.splice(i, 1);
+      this.dropEmptyParties();
       await this.deps.repo.save(this.record);
       this.deps.listener.onRoom(this);
     });
@@ -237,12 +297,18 @@ export class Room {
       if (ids.length < minHumans) {
         throw new RoomError("INVALID_TRANSITION", `São necessários ao menos ${minHumans} jogadores.`);
       }
+      // Bots sem partido entram num partido sorteado, se houver algum.
+      const parties = this.record.parties ?? [];
+      for (const p of this.record.participants) {
+        if (p.bot && !p.partyId && parties.length > 0) p.partyId = parties[randomInt(parties.length)]!.id;
+      }
       const { state } = startMatch({
         matchId: randomUUID(),
         seed: randomInt(2 ** 31),
         participantIds: ids,
         botIds: this.record.participants.filter((p) => p.bot).map((p) => p.id),
         config: this.record.config,
+        parties: parties.map((party) => ({ ...party, memberIds: this.record.participants.filter((p) => p.partyId === party.id).map((p) => p.id) })),
       });
       this.record.match = { ...state, connectedHumans: ids.filter((id) => this.connected.has(id)) };
       this.record.status = "ACTIVE";

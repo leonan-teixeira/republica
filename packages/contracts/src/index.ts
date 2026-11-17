@@ -71,3 +71,4 @@ export * from "./population";
 export * from "./integrity";
 export * from "./election";
 export * from "./feedback";
+export * from "./parties";

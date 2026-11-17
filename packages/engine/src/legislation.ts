@@ -26,6 +26,7 @@ import { changeRegionServices, scheduleAt } from "./game";
 import { changeIndicator, creditShares } from "./population";
 import { gainInfluence } from "./integrity";
 import { news } from "./news";
+import { rewardGovernmentBillDefeated, rewardLawSanctioned } from "./parties";
 import type { CommandHandler, EventDraft, HandlerOutcome, MatchState, ScheduledHandler } from "./pipeline";
 import { nextInt } from "./rng";
 import { cancel as cancelScheduled } from "./scheduler";
@@ -419,6 +420,12 @@ const voteClose: ScheduledHandler = (state, event) => {
     [deadlineId, next] = scheduleAt(next, deadline, "bill.sanction_expire", { billId, serial: serial2 }, PRIORITY.deadline);
   }
   next = putBill(next, { ...bill, stage, stageSerial: serial2, deadlineEventId: deadlineId, vote: null });
+  const partyEvents: EventDraft[] = [];
+  if (!approved) {
+    const r = rewardGovernmentBillDefeated(next, bill.authorParticipantId);
+    next = r.state;
+    partyEvents.push(...r.events);
+  }
 
   const houseName = house === "CHAMBER" ? "Câmara" : "Senado";
   const text = !approved
@@ -435,6 +442,7 @@ const voteClose: ScheduledHandler = (state, event) => {
         payload: { billId, house, version: bill.version, results, yes, no, approved, publicSupport, stage, deadlineAtGameTimeMs: deadline },
       },
       news(approved ? "RESULT" : "CRITICISM", text, { type: "bill", id: billId }),
+      ...partyEvents,
     ],
   };
 };
@@ -519,6 +527,9 @@ function enact(state: MatchState, bill: Bill, now: number, auto: boolean): Out |
   const credit = gainInfluence(next, bill.authorParticipantId, INFLUENCE.billSanctionedAuthor);
   next = credit.state;
   events.push(...credit.events);
+  const party = rewardLawSanctioned(next);
+  next = party.state;
+  events.push(...party.events);
   const how = auto ? "entrou em vigor por sanção automática (o prazo de sanção terminou)" : "foi sancionado pela Presidência";
   events.push(
     news(
@@ -559,9 +570,10 @@ export const billVetoHandler: CommandHandler<BillRefPayload> = {
     let next = state;
     if (bill.deadlineEventId) next = { ...next, scheduler: cancelScheduled(next.scheduler, bill.deadlineEventId) };
     next = putBill(next, { ...bill, stage: "VETOED", stageSerial: bill.stageSerial + 1, deadlineEventId: null });
+    const party = rewardGovernmentBillDefeated(next, bill.authorParticipantId);
     return {
       accepted: true,
-      state: next,
+      state: party.state,
       events: [
         {
           type: "bill.vetoed",
@@ -569,6 +581,7 @@ export const billVetoHandler: CommandHandler<BillRefPayload> = {
           payload: { billId: bill.id, title: bill.title, byParticipantId: actorParticipantId, stage: "VETOED" },
         },
         news("CRITICISM", `A Presidência vetou "${bill.title}". O projeto foi encerrado.`, { type: "bill", id: bill.id }),
+        ...party.events,
       ],
     };
   },
