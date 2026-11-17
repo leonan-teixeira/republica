@@ -178,8 +178,13 @@ button.link {
   gap: 8px;
   padding: 6px 0;
 }
-.people li .muted {
+.people li .muted,
+.people li button.link {
   margin-left: auto;
+}
+.people li button.link {
+  padding: 0;
+  font-size: 0.85em;
 }
 
 .dot {

@@ -32,7 +32,7 @@ export function App() {
           onLeave={g.leave}
         />
       ) : (
-        <Lobby room={g.room} participantId={g.session.participantId} onStart={g.startMatch} onLeave={g.leave} />
+        <Lobby room={g.room} participantId={g.session.participantId} onStart={g.startMatch} onAddBot={g.addBot} onRemoveBot={g.removeBot} onLeave={g.leave} />
       )}
     </div>
   );

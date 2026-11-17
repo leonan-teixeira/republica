@@ -238,7 +238,8 @@ export function openContinuation(state: MatchState, term: number, now: number): 
 function decide(state: MatchState, now: number, atDeadline: boolean): Out {
   const c = state.world.continuation;
   if (!c) return { state, events: [] };
-  const humans = Object.keys(state.world.characters).length;
+  // Bots não votam: a maioria é contada só entre as pessoas.
+  const humans = Object.keys(state.world.characters).filter((id) => !state.bots?.[id]).length;
   const votes = Object.values(c.votes);
   const end = votes.filter((v) => v).length;
   const keep = votes.filter((v) => !v).length;

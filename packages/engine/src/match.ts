@@ -19,10 +19,13 @@ export interface StartMatchInput {
   readonly seed: number;
   readonly participantIds: readonly string[];
   readonly config: MatchConfig;
+  /** Participantes que são bots (subconjunto de participantIds): começam com o agente virtual. */
+  readonly botIds?: readonly string[];
 }
 
 export function startMatch(input: StartMatchInput): { state: MatchState; assignments: OfficeAssignment[] } {
   const { matchId, seed, participantIds, config } = input;
+  const botIds = (input.botIds ?? []).filter((id) => participantIds.includes(id));
   if (participantIds.length < config.minHumans || participantIds.length > config.maxHumans) {
     throw new RangeError(`a partida exige entre ${config.minHumans} e ${config.maxHumans} jogadores`);
   }
@@ -42,7 +45,8 @@ export function startMatch(input: StartMatchInput): { state: MatchState; assignm
     pauseVotes: {},
     connectedHumans: [...participantIds],
     offlineMs: {},
-    agents: {},
+    agents: Object.fromEntries(botIds.map((id) => [id, true])),
+    ...(botIds.length > 0 ? { bots: Object.fromEntries(botIds.map((id) => [id, true as const])) } : {}),
     agentSeq: 0,
   };
 
@@ -95,6 +99,11 @@ export function startMatch(input: StartMatchInput): { state: MatchState; assignm
     })),
     ...objectives.events,
     ...delivered.events,
+    ...[...botIds].sort().map((id) => ({
+      type: "agent.took_over",
+      visibility: "PUBLIC" as const,
+      payload: { participantId: id, office: assignments.find((a) => a.occupant.kind === "HUMAN" && a.occupant.participantId === id)?.office ?? null, bot: true },
+    })),
   ];
   return { state: appendEvents(state, events), assignments };
 }

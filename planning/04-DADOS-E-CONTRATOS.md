@@ -589,3 +589,8 @@ Migrações precisam ser explícitas.
 - Cada evento tem sequência única.
 - Nenhum jogador fica sem função após a eleição.
 - Propostas e obras sobrevivem à mudança de mandato.
+## Bots no lobby
+
+- `room.addBot` (sem payload) e `room.removeBot { participantId }`: só o anfitrião, só em `LOBBY`. O bot ocupa uma vaga (conta para o mínimo e o máximo), recebe nome "Nome (bot)" e um hash de token de segredo descartado (ninguém entra pela vaga).
+- `RoomView.participants[].bot` indica a vaga de bot. `participants.is_bot` no PostgreSQL (coluna acrescentada com `alter table ... add column if not exists`).
+- Ao iniciar, `startMatch({ botIds })` põe esses participantes em `agents` e `bots` desde o tempo zero e emite `agent.took_over` público com `bot: true`. Bot nunca devolve o cargo e não conta na maioria da votação de continuidade.

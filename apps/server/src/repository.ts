@@ -7,6 +7,8 @@ export interface ParticipantRecord {
   /** SHA-256 do token de reconexão; o token em si nunca é guardado. */
   tokenHash: string;
   tokenExpiresAt: number;
+  /** Vaga preenchida por bot: ninguém se conecta por ela; o agente virtual joga desde o início. */
+  bot?: boolean;
 }
 
 export interface RoomRecord {

@@ -52,6 +52,8 @@ export function trackAbsence(before: MatchState, after: MatchState, realDeltaMs:
 /** Reconexão: o jogador retoma o cargo. O que o agente já fez permanece. */
 export function releaseAgent(state: MatchState, participantId: string): MatchState {
   const offline = { ...state.offlineMs, [participantId]: 0 };
+  // Bot nunca devolve o cargo (e não tem como se conectar, mas a regra fica explícita).
+  if (state.bots?.[participantId]) return state;
   if (!state.agents[participantId]) return { ...state, offlineMs: offline };
   const agents = { ...state.agents };
   delete agents[participantId];

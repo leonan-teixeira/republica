@@ -52,8 +52,10 @@ export interface RoomView {
   ownerParticipantId: string;
   minHumans: number;
   maxHumans: number;
-  participants: { id: string; displayName: string; connected: boolean }[];
+  participants: { id: string; displayName: string; connected: boolean; bot: boolean }[];
 }
+
+const BOT_NAMES = ["Bruno", "Carla", "Davi", "Elisa", "Fábio", "Gabi"];
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -147,6 +149,7 @@ export class Room {
         id: p.id,
         displayName: p.displayName,
         connected: this.connected.has(p.id),
+        bot: p.bot === true,
       })),
     };
   }
@@ -189,6 +192,40 @@ export class Room {
     });
   }
 
+  /** O anfitrião preenche uma vaga do lobby com um bot (jogado pelo agente virtual). */
+  addBot(actorId: string): Promise<string> {
+    return this.run(async () => {
+      this.requireOwnerInLobby(actorId);
+      const ps = this.record.participants;
+      if (ps.length >= this.record.config.maxHumans) throw new RoomError("FORBIDDEN", "A sala está cheia.");
+      const used = new Set(ps.map((p) => p.displayName));
+      const name = `${BOT_NAMES.find((n) => !used.has(`${n} (bot)`)) ?? `Bot ${ps.length}`} (bot)`;
+      const id = randomUUID();
+      // Hash de um segredo descartado: nenhum token consegue entrar por esta vaga.
+      ps.push({ id, displayName: name, tokenHash: sha256(randomBytes(32).toString("base64url")), tokenExpiresAt: 0, bot: true });
+      await this.deps.repo.save(this.record);
+      this.deps.listener.onRoom(this);
+      return id;
+    });
+  }
+
+  /** O anfitrião tira um bot do lobby. */
+  removeBot(actorId: string, botId: string): Promise<void> {
+    return this.run(async () => {
+      this.requireOwnerInLobby(actorId);
+      const i = this.record.participants.findIndex((p) => p.id === botId && p.bot === true);
+      if (i < 0) throw new RoomError("FORBIDDEN", "Bot não encontrado.");
+      this.record.participants.splice(i, 1);
+      await this.deps.repo.save(this.record);
+      this.deps.listener.onRoom(this);
+    });
+  }
+
+  private requireOwnerInLobby(actorId: string): void {
+    if (actorId !== this.record.ownerParticipantId) throw new RoomError("FORBIDDEN", "Só quem criou a sala pode mexer nos bots.");
+    if (this.record.status !== "LOBBY") throw new RoomError("FORBIDDEN", "A partida já começou.");
+  }
+
   start(actorId: string): Promise<void> {
     return this.run(async () => {
       if (actorId !== this.record.ownerParticipantId) {
@@ -204,6 +241,7 @@ export class Room {
         matchId: randomUUID(),
         seed: randomInt(2 ** 31),
         participantIds: ids,
+        botIds: this.record.participants.filter((p) => p.bot).map((p) => p.id),
         config: this.record.config,
       });
       this.record.match = { ...state, connectedHumans: ids.filter((id) => this.connected.has(id)) };

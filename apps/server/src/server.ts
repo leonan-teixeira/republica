@@ -52,6 +52,7 @@ const JoinSchema = z.union([
   z.strictObject({ code: z.string().min(1).max(8), reconnectToken: z.string().min(16).max(128) }),
 ]);
 
+const RemoveBotSchema = z.strictObject({ participantId: z.string().min(1).max(64) });
 const ChatSchema = z.strictObject({
   text: z
     .string()
@@ -258,6 +259,27 @@ export function createGameServer(options: GameServerOptions = {}) {
         await room.start(participantId);
         metrics.inc("matches_started");
         logger.log("info", "match.started", { room: roomRef(room.code), players: room.record.participants.length });
+        return { ok: true };
+      }),
+    );
+
+    socket.on(
+      "room.addBot",
+      handle(async (_payload, session) => {
+        const { room, participantId } = need(session);
+        const botId = await room.addBot(participantId);
+        logger.log("info", "room.bot_added", { room: roomRef(room.code), participant: botId });
+        return { ok: true, participantId: botId };
+      }),
+    );
+
+    socket.on(
+      "room.removeBot",
+      handle(async (payload, session) => {
+        const { room, participantId } = need(session);
+        const parsed = RemoveBotSchema.safeParse(payload);
+        if (!parsed.success) throw new RoomError("INVALID_PAYLOAD", "Informe o bot.");
+        await room.removeBot(participantId, parsed.data.participantId);
         return { ok: true };
       }),
     );

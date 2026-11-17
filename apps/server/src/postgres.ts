@@ -45,6 +45,8 @@ export const SCHEMA_SQL = [
     token_expires_at bigint not null,
     primary key (room_code, id)
   )`,
+  // Acrescentada depois da primeira versão: bancos existentes ganham a coluna sem perder dados.
+  `alter table participants add column if not exists is_bot boolean not null default false`,
   `create table if not exists matches (
     room_code text primary key,
     match_id text not null,
@@ -150,8 +152,8 @@ export class PostgresRoomRepository implements RoomRepository {
     await c.query(`delete from participants where room_code = $1`, [room.code]);
     for (const p of room.participants) {
       await c.query(
-        `insert into participants (room_code, id, display_name, token_hash, token_expires_at) values ($1, $2, $3, $4, $5)`,
-        [room.code, p.id, p.displayName, p.tokenHash, p.tokenExpiresAt],
+        `insert into participants (room_code, id, display_name, token_hash, token_expires_at, is_bot) values ($1, $2, $3, $4, $5, $6)`,
+        [room.code, p.id, p.displayName, p.tokenHash, p.tokenExpiresAt, p.bot === true],
       );
     }
 
@@ -222,7 +224,7 @@ export class PostgresRoomRepository implements RoomRepository {
     const out: RoomRecord[] = [];
     for (const r of rooms.rows) {
       const participants = await this.pool.query(
-        `select id, display_name, token_hash, token_expires_at from participants where room_code = $1 order by id`,
+        `select id, display_name, token_hash, token_expires_at, is_bot from participants where room_code = $1 order by id`,
         [r.code],
       );
       const matchRow = await this.pool.query(`select match_id, state_json from matches where room_code = $1`, [r.code]);
@@ -271,6 +273,7 @@ export class PostgresRoomRepository implements RoomRepository {
           displayName: p.display_name,
           tokenHash: p.token_hash,
           tokenExpiresAt: num(p.token_expires_at),
+          ...(p.is_bot === true ? { bot: true } : {}),
         })),
         match,
       });

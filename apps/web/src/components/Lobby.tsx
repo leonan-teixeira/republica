@@ -4,13 +4,17 @@ interface Props {
   room: RoomView;
   participantId: string;
   onStart: () => void;
+  onAddBot: () => void;
+  onRemoveBot: (participantId: string) => void;
   onLeave: () => void;
 }
 
-export function Lobby({ room, participantId, onStart, onLeave }: Props) {
+export function Lobby({ room, participantId, onStart, onAddBot, onRemoveBot, onLeave }: Props) {
   const isOwner = room.ownerParticipantId === participantId;
   const count = room.participants.length;
   const missing = Math.max(0, room.minHumans - count);
+  const full = count >= room.maxHumans;
+  const hasBots = room.participants.some((p) => p.bot);
 
   return (
     <main className="lobby">
@@ -29,13 +33,23 @@ export function Lobby({ room, participantId, onStart, onLeave }: Props) {
         <ul className="people">
           {room.participants.map((p) => (
             <li key={p.id}>
-              <span className={p.connected ? "dot on" : "dot"} aria-hidden="true" />
+              <span className={p.bot || p.connected ? "dot on" : "dot"} aria-hidden="true" />
               <span>
                 {p.displayName}
                 {p.id === participantId && " (você)"}
                 {p.id === room.ownerParticipantId && " · anfitrião"}
               </span>
-              <span className="muted small">{p.connected ? "conectado" : "desconectado"}</span>
+              {p.bot ? (
+                isOwner ? (
+                  <button className="link small" onClick={() => onRemoveBot(p.id)} aria-label={`Remover ${p.displayName}`}>
+                    remover
+                  </button>
+                ) : (
+                  <span className="muted small">bot</span>
+                )
+              ) : (
+                <span className="muted small">{p.connected ? "conectado" : "desconectado"}</span>
+              )}
             </li>
           ))}
         </ul>
@@ -45,15 +59,26 @@ export function Lobby({ room, participantId, onStart, onLeave }: Props) {
             <button className="primary" disabled={missing > 0} onClick={onStart}>
               Iniciar partida
             </button>
+            {!full && (
+              <button className="secondary" onClick={onAddBot}>
+                Adicionar bot
+              </button>
+            )}
             {missing > 0 && (
               <p className="muted">
-                Faltam {missing} {missing === 1 ? "jogador" : "jogadores"} para começar.
+                Faltam {missing} {missing === 1 ? "jogador" : "jogadores"} para começar. Chame amigos ou adicione bots.
               </p>
             )}
             {count === 4 && <p className="muted">Com 4 pessoas, os dois ministérios ficam com agentes do governo.</p>}
           </>
         ) : (
           <p className="muted">Aguardando o anfitrião iniciar a partida.</p>
+        )}
+        {hasBots && (
+          <p className="muted small">
+            Bots são jogados pelo agente virtual: cuidam do essencial (cartas com prazo, orçamento), recusam esquemas e não propõem
+            leis nem fazem campanha. Não votam no fim do mandato.
+          </p>
         )}
       </section>
 

@@ -24,7 +24,50 @@ afterEach(async () => {
   for (const s of servers.splice(0)) await s.close();
 });
 
-const officesOf = (events: readonly any[]) =>
+describe("bots no lobby", () => {
+  it("o anfitrião completa a sala com bots, que viram agentes ao iniciar", async () => {
+    const { url, server } = await boot();
+    const host = await connect(url);
+    clients.push(host);
+    const created = await host.emit("room.create", { displayName: "Anfitriã" });
+    for (let i = 0; i < 3; i++) expect((await host.emit("room.addBot")).ok).toBe(true);
+    const room = server.rooms.get(created.code)!;
+    const view = room.view();
+    expect(view.participants.filter((p) => p.bot).map((p) => p.displayName)).toEqual(["Bruno (bot)", "Carla (bot)", "Davi (bot)"]);
+
+    // Ninguém entra pela vaga de um bot.
+    expect(room.record.participants.filter((p) => p.bot).every((p) => p.tokenExpiresAt === 0)).toBe(true);
+
+    expect((await host.socket.timeout(2_000).emitWithAck("room.start")).ok).toBe(true);
+    const m = room.match!;
+    const botIds = view.participants.filter((p) => p.bot).map((p) => p.id);
+    expect(Object.keys(m.agents).sort()).toEqual([...botIds].sort());
+    expect(m.clock.paused).toBe(false);
+  });
+
+  it("só o anfitrião mexe nos bots, só no lobby, e respeita o máximo", async () => {
+    const { url } = await boot();
+    const l = await lobby(url, 2, false);
+    clients.push(...l.clients);
+    const [host, guest] = l.clients as [TestClient, TestClient];
+    expect((await guest.emit("room.addBot")).error.code).toBe("FORBIDDEN");
+
+    const added = await host.emit("room.addBot");
+    expect((await guest.emit("room.removeBot", { participantId: added.participantId })).error.code).toBe("FORBIDDEN");
+    // Não remove gente pelo comando de bot.
+    expect((await host.emit("room.removeBot", { participantId: l.sessions[1]!.participantId })).error.code).toBe("FORBIDDEN");
+    expect((await host.emit("room.removeBot", { participantId: added.participantId })).ok).toBe(true);
+    expect((await host.emit("room.removeBot", {})).error.code).toBe("INVALID_PAYLOAD");
+
+    for (let i = 0; i < 4; i++) expect((await host.emit("room.addBot")).ok).toBe(true);
+    expect((await host.emit("room.addBot")).error.code).toBe("FORBIDDEN");
+
+    expect((await host.emit("room.start")).ok).toBe(true);
+    expect((await host.emit("room.addBot")).error.code).toBe("FORBIDDEN");
+  });
+});
+
+const officesOf =(events: readonly any[]) =>
   events
     .filter((e) => e.type === "office.assigned")
     .map((e) => `${e.payload.office}:${e.payload.occupant.participantId ?? "virtual"}`)

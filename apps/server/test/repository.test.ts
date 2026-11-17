@@ -50,6 +50,16 @@ describe.each(factories)("contrato do repositório: %s", (_name, make) => {
     expect(clone(await repo.loadAll())).toEqual([clone(lobbyRoom())]);
   });
 
+  it("guarda e recupera a marca de bot", async () => {
+    const repo = await make();
+    const room = lobbyRoom("BOTS1");
+    room.participants.push({ id: "p2", displayName: "Bruno (bot)", tokenHash: "x", tokenExpiresAt: 0, bot: true });
+    await repo.save(room);
+    const [loaded] = await repo.loadAll();
+    expect(loaded!.participants.map((p) => p.bot === true)).toEqual([false, true]);
+    expect(clone(loaded)).toEqual(clone(room));
+  });
+
   it("recupera uma partida inteira: snapshot, eventos, agendador e recibos, idênticos", async () => {
     const repo = await make();
     const room = playingRoom();

@@ -39,6 +39,8 @@ export interface MatchState {
   readonly offlineMs: Readonly<Record<string, number>>;
   /** Participantes cujo cargo está com um agente virtual. */
   readonly agents: Readonly<Record<string, boolean>>;
+  /** Vagas preenchidas por bots no lobby: agente desde o início, nunca devolvido, não vota na continuidade. */
+  readonly bots?: Readonly<Record<string, true>>;
   /** Contador dos comandos dos agentes (identificadores únicos e determinísticos). */
   readonly agentSeq: number;
 }

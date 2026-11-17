@@ -15,7 +15,7 @@ export interface RoomView {
   ownerParticipantId: string;
   minHumans: number;
   maxHumans: number;
-  participants: { id: string; displayName: string; connected: boolean }[];
+  participants: { id: string; displayName: string; connected: boolean; bot?: boolean }[];
 }
 
 export interface ChatMessage {
@@ -145,15 +145,19 @@ export function useGame() {
     [enter],
   );
 
-  const startMatch = useCallback(async () => {
+  /** Ações do lobby que só respondem ok/erro. */
+  const roomAction = useCallback(async (event: string, payload: object = {}) => {
     setError(null);
     try {
-      const r = (await socketRef.current?.timeout(5000).emitWithAck("room.start", {})) as Ack | undefined;
+      const r = (await socketRef.current?.timeout(5000).emitWithAck(event, payload)) as Ack | undefined;
       if (r && !r.ok) setError(r.error.message);
     } catch {
       setError("Sem resposta do servidor. Tente novamente.");
     }
   }, []);
+  const startMatch = useCallback(() => roomAction("room.start"), [roomAction]);
+  const addBot = useCallback(() => roomAction("room.addBot"), [roomAction]);
+  const removeBot = useCallback((participantId: string) => roomAction("room.removeBot", { participantId }), [roomAction]);
 
   const sendCommand = useCallback(
     async (type: string, payload: unknown): Promise<CommandResult | null> => {
@@ -197,5 +201,5 @@ export function useGame() {
     socketRef.current?.disconnect().connect();
   }, [adopt]);
 
-  return { game, room, session, connection, error, createRoom, joinRoom, startMatch, sendCommand, chat, sendChat, leave };
+  return { game, room, session, connection, error, createRoom, joinRoom, startMatch, addBot, removeBot, sendCommand, chat, sendChat, leave };
 }
