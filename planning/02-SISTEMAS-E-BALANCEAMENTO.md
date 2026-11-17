@@ -1,0 +1,456 @@
+# Sistemas e balanceamento
+
+Todos os números deste documento são parâmetros fictícios de jogo.
+Devem ficar em configuração versionada, separados das regras de programação.
+
+## 1. Estado inicial
+
+Indicadores entre 0 e 100:
+- Atividade econômica: 50.
+- Emprego: 50.
+- Pressão do custo de vida: 50; menor é melhor.
+- Serviços públicos: 50.
+- Estabilidade institucional: 70.
+- Confiança pública de cada personagem: 50.
+
+Recursos:
+- Tesouro inicial: 100 créditos públicos.
+- Dívida inicial: 0.
+- Influência inicial de cada personagem: 30.
+- Recursos clandestinos iniciais: 0.
+
+Créditos são unidades abstratas, sem equivalência com reais.
+
+## 2. Regiões
+
+- Norte.
+- Nordeste.
+- Centro-Oeste.
+- Sudeste.
+- Sul.
+
+Cada região possui:
+- Peso eleitoral.
+- Emprego.
+- Serviços públicos.
+- Infraestrutura.
+- Projetos.
+- Crises.
+- Composição de preferências.
+
+No protótipo, usar peso eleitoral igual de 20% para cada região.
+Isso é uma simplificação explícita, não um dado demográfico.
+
+## 3. Economia
+
+A cada mês do jogo:
+
+receita = 8 + atividadeEconomica / 25
+custoBase = 8
+saldoMensal = receita - custoBase - manutencaoDosProgramas
+
+Valores intermediários usam precisão decimal.
+Arredondamento somente na apresentação ou conforme regra financeira central.
+
+Projetos reservam seu custo integral ao iniciar.
+Reservas reduzem o saldo disponível, mas não são uma segunda despesa.
+
+Ao iniciar:
+- Verificar saldo livre.
+- Transferir custo para a reserva do projeto.
+
+Durante a execução:
+- Consumir a reserva conforme marcos definidos.
+
+Ao cancelar:
+- Devolver apenas reserva ainda não consumida.
+- Aplicar multa prevista na carta.
+
+Se não houver saldo para despesas recorrentes:
+- Registrar insuficiência.
+- Suspender primeiro os programas opcionais mais recentes.
+- Aplicar consequências de serviço.
+- Nunca permitir saldo negativo silencioso.
+
+Dívida exige uma ação específica com limite e custo explícitos.
+O MVP pode manter empréstimos desativados.
+
+## 4. Efeitos e causalidade
+
+Efeitos podem ser:
+- Imediatos.
+- Programados para uma data.
+- Recorrentes por um período.
+- Condicionais.
+
+Cada efeito registra:
+- Fonte.
+- Autor.
+- Apoiadores.
+- Região.
+- Valor.
+- Data.
+- Visibilidade.
+
+Cada contribuição deve ser aplicada uma única vez.
+
+Evitar crescimento ilimitado:
+- Indicadores ficam entre 0 e 100.
+- Programas possuem manutenção.
+- Benefícios semelhantes têm retorno reduzido.
+- Efeitos temporários expiram.
+
+Não aplicar um efeito mensal sem identificar se ele é cumulativo
+ou apenas um modificador temporário.
+
+## 5. Leis
+
+Fluxo simplificado:
+1. Rascunho.
+2. Protocolado.
+3. Pauta da Câmara.
+4. Votação da Câmara.
+5. Revisão do Senado.
+6. Votação do Senado.
+7. Sanção ou veto.
+8. Vigência.
+9. Eventual contestação.
+
+Rejeição encerra a versão atual.
+Emenda material no Senado devolve a versão alterada à Câmara.
+Limite de duas devoluções; depois disso, arquivar ou apresentar novo projeto.
+
+Valores iniciais:
+- Prazo para colocar em pauta: 2 meses.
+- Expiração sem pauta: arquivamento com registro público.
+- Janela de votação: 0,75 mês.
+- Prazo de sanção: 1 mês.
+- Ausência de sanção ou veto no prazo: sanção automática, como regra do jogo.
+
+Projetos usam opções estruturadas:
+- Setor.
+- Região.
+- Investimento.
+- Duração.
+- Contrapartida.
+
+Texto livre pode ser justificativa, mas não cria efeitos mecânicos.
+
+## 6. Bancadas virtuais
+
+Cada casa possui cinco bancadas fictícias com pesos iguais.
+
+Por bancada:
+apoio = compatibilidade + beneficioRegional + acordos - custoPolitico
+
+Cada componente tem faixa definida na configuração.
+Aprovar exige mais de 50% do peso total da casa.
+
+O presidente da casa:
+- Controla a pauta dentro de limites.
+- Pode negociar acordos.
+- Registra apoio público.
+
+Ele não controla sozinho os votos das bancadas.
+Seu apoio modifica uma tendência limitada, sem garantir aprovação.
+
+Acordos guardam promessa, contrapartida, validade e cumprimento.
+
+## 7. STF simplificado
+
+Colegiado com cinco votos:
+- Um voto do jogador que ocupa a presidência.
+- Quatro votos de membros virtuais.
+
+Contestações precisam apontar uma regra da constituição fictícia do jogo.
+
+Regras iniciais:
+- Competência do cargo.
+- Existência de autorização orçamentária.
+- Respeito ao procedimento legislativo.
+- Ausência de benefício pessoal explicitamente proibido.
+
+O jogador pode:
+- Priorizar processo dentro do limite.
+- Solicitar informação.
+- Votar.
+- Publicar fundamentação.
+
+Os votos virtuais seguem critérios e perfis documentados.
+O jogador não inventa decisões fora das opções permitidas.
+
+## 8. Investimentos
+
+Investimento nacional e estrangeiro são caminhos viáveis.
+
+Cada proposta combina:
+- Empregos.
+- Custo público.
+- Prazo.
+- Infraestrutura exigida.
+- Dependência externa.
+- Retorno.
+- Contrapartidas.
+- Risco de atraso.
+
+Exemplo:
+Programa nacional custa mais no início e amplia capacidade local.
+Fábrica estrangeira pode gerar empregos mais cedo, mas exigir incentivo.
+
+Resultados dependem das condições da proposta.
+Não vincular origem nacional ou estrangeira a sucesso automático.
+
+## 9. População
+
+Quatro perfis de preferência:
+- Trabalho e renda.
+- Ambiente de negócios.
+- Serviços públicos.
+- Integridade institucional.
+
+São perfis abstratos de interesse, não categorias exclusivas de pessoas reais.
+
+Cada região mantém pesos desses perfis, cuja soma é 1.
+
+A avaliação combina:
+- Condições nacionais.
+- Condições regionais.
+- Confiança no personagem.
+- Promessas cumpridas.
+- Resultados atribuídos.
+- Escândalos conhecidos.
+
+Condição inicial neutra produz aprovação próxima de 50.
+
+Atualização mensal:
+novaAprovacao = 0,8 * aprovacaoAnterior + 0,2 * avaliacaoAtual
+
+Isso reduz mudanças bruscas.
+Eventos extraordinários podem aplicar choques limitados.
+
+Fatos secretos não influenciam eleitores antes de serem conhecidos.
+
+## 10. Autoria e crédito
+
+Um projeto registra participação de:
+- Autor.
+- Executor.
+- Apoiadores.
+- Opositores.
+- Responsáveis por emendas.
+
+Distribuição inicial do crédito:
+- Autor: 35%.
+- Executor: 35%.
+- Apoiadores: 30%, dividido entre eles.
+
+Se o mesmo personagem acumular funções, somar participações.
+Se faltar uma categoria, redistribuir proporcionalmente entre as presentes.
+
+Oposição não recebe automaticamente crédito por resultado negativo.
+Considerar se houve alerta registrado e coerente com a consequência.
+
+## 11. Redes sociais e imprensa
+
+O feed é uma apresentação dos acontecimentos do motor.
+
+Cada notícia deve apontar para um evento real da partida.
+
+Categorias:
+- Anúncio.
+- Resultado.
+- Crítica.
+- Elogio.
+- Investigação.
+- Pesquisa.
+- Escândalo.
+
+Opiniões podem divergir, mas fatos mecânicos não podem ser inventados.
+
+Comunicados dos jogadores:
+- Podem explicar posições.
+- Podem registrar promessas.
+- Possuem efeito limitado.
+- Não anulam resultados ruins.
+- Não apagam evidências.
+
+Usar modelos de texto no MVP.
+IA generativa futura pode variar redação, sem alterar resultados.
+
+## 12. Corrupção
+
+Não existe escolha permanente de alinhamento.
+O jogador decide em cada oportunidade.
+
+Separar:
+- Tesouro público.
+- Recursos legais de campanha.
+- Recursos clandestinos pessoais.
+
+Uma proposta clandestina informa ao destinatário:
+- Vantagem.
+- Conduta solicitada.
+- Prazo.
+- Risco aproximado.
+
+Ao aceitar:
+- Registrar esquema privado.
+- Criar evidência oculta.
+- Aplicar ganho.
+- Agendar oportunidades de descoberta.
+
+Modelo inicial de descoberta:
+- Risco mensal por esquema: 5%.
+- Investigação ativa adiciona 15 pontos percentuais.
+- Reincidência adiciona 5 pontos por esquema adicional.
+- Limite: 80%.
+
+Avaliar uma vez por esquema por mês, com sorteio persistido.
+Os parâmetros exatos não aparecem para outros jogadores.
+
+Etapas:
+1. Esquema oculto.
+2. Indício.
+3. Investigação.
+4. Evidência.
+5. Decisão.
+6. Consequência.
+
+Suspeita e culpa devem ser estados diferentes.
+
+Consequências iniciais:
+- Perda de confiança.
+- Perda de influência.
+- Multa sobre recursos pessoais.
+- Restrição temporária de candidatura após decisão concluída.
+
+Não implementar expulsão definitiva de jogadores no MVP.
+
+## 13. Eleições
+
+Calendário de cada mandato:
+- Meses 1 a 41: governo.
+- Início do mês 42: candidaturas.
+- Fim do mês 43: fechamento das candidaturas.
+- Meses 44 a 48: campanha.
+- Fim do mês 48: apuração e sucessão.
+
+O governo continua funcionando durante a campanha.
+
+Cada personagem escolhe um cargo disputável.
+Para o MVP, todos os seis cargos são disputáveis como licença de design.
+Isso não representa o sistema real de escolha desses cargos.
+
+Cargos sem candidato humano recebem candidatos virtuais.
+
+Cada eleitor virtual vota por cargo usando uma pontuação:
+- Aprovação regional: 40%.
+- Confiança pública: 25%.
+- Entregas e promessas: 25%.
+- Campanha: 10%.
+
+Normalizar componentes entre 0 e 100.
+Usar conversão probabilística com semente persistida para distribuir votos.
+A mesma semente e o mesmo histórico devem produzir o mesmo resultado.
+
+Empate:
+1. Maior confiança pública.
+2. Maior pontuação de entregas.
+3. Sorteio auditável com semente.
+
+Pesquisas:
+- Estimativas com margem de erro.
+- Não são o resultado definitivo.
+- Não revelam informações privadas.
+
+## 14. Redistribuição de cargos
+
+Após a eleição:
+1. Fixar os vencedores humanos em seus cargos.
+2. Reunir humanos derrotados.
+3. Reunir cargos restantes.
+4. Excluir, para cada derrotado, o cargo que ele disputou.
+5. Encontrar uma atribuição completa por matching bipartido.
+6. Sortear entre atribuições válidas usando a semente.
+
+Não usar sorteio guloso: ele pode deixar o último jogador sem opção.
+
+A presença de candidatos virtuais e o total de seis cargos permitem
+manter posições disponíveis. Se não existir atribuição válida por mudança
+futura nas regras, criar uma função de oposição com ações próprias.
+
+Nenhum humano fica sem papel.
+Projetos e processos pertencem ao país e continuam após a sucessão.
+
+## 15. Resultados e vitória
+
+O jogo combina resultado coletivo e desempenho pessoal.
+
+Pontuação pessoal inicial:
+- 40% contribuição para resultados.
+- 25% confiança pública.
+- 20% objetivo pessoal.
+- 15% trajetória eleitoral.
+
+Cada objetivo deve permitir progresso por ações próprias do personagem.
+
+Objetivos públicos ou secretos podem incluir:
+- Melhorar serviços.
+- Entregar infraestrutura.
+- Aumentar influência.
+- Vencer eleição.
+- Acumular recursos clandestinos.
+
+Todo objetivo deve ser viável em mais de um cargo.
+
+Condição coletiva crítica:
+- Estabilidade abaixo de 10 por três meses consecutivos; ou
+- Serviços abaixo de 10 por três meses consecutivos.
+
+Ao atingir condição crítica, encerrar com colapso e mostrar as contribuições
+para o resultado. Objetivos pessoais não convertem colapso em vitória plena.
+
+## 16. Baralho inicial
+
+Criar 30 cartas distribuídas em:
+- 8 projetos.
+- 6 crises.
+- 5 investimentos.
+- 4 articulações.
+- 3 fiscalizações.
+- 2 esquemas.
+- 2 comunicações.
+
+Exemplos:
+- Hospital regional.
+- Formação profissional.
+- Recuperação de estradas.
+- Incentivo industrial.
+- Modernização energética.
+- Programa de saneamento.
+- Digitalização de serviços.
+- Apoio à pesquisa.
+- Enchente.
+- Apagão.
+- Surto sanitário.
+- Greve.
+- Alta de preços.
+- Falha logística.
+- Fábrica estrangeira.
+- Expansão de empresa nacional.
+- Centro de distribuição.
+- Projeto de exportação.
+- Polo tecnológico.
+- Acordo de bancada.
+- Emenda regional.
+- Apoio condicionado.
+- Ruptura de aliança.
+- Auditoria de obra.
+- Denúncia de contrato.
+- Pedido de transparência.
+- Propina em contratação.
+- Financiamento clandestino.
+- Entrevista nacional.
+- Prestação de contas.
+
+Cada carta deve ter opções, custos, condições, expiração e efeitos definidos.

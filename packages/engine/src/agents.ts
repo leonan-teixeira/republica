@@ -1,0 +1,195 @@
+import { AGENTS, ECONOMY, GAME_MONTH_MS, toCents } from "@republica/config";
+import { getCard } from "@republica/content";
+import type { CardOption } from "@republica/contracts";
+import { appendEvents, processCommand, type CommandRegistry, type EventDraft, type MatchState } from "./pipeline";
+import { officeOf, type CardInstance, type WorldState } from "./world";
+
+/**
+ * Agentes virtuais (03-ARQUITETURA, seção 11; 01-GAME-DESIGN, seção 11).
+ *
+ * Depois de 60 segundos reais de ausência com o relógio andando, um agente assume o cargo do
+ * jogador desconectado. Regras simples e explicáveis: prioriza prazos, respeita o orçamento, não
+ * consulta segredo de ninguém, não propõe leis, não aceita proposta clandestina e não faz promessa.
+ * Usa o mesmo pipeline de comandos dos humanos, com o jogador como autor.
+ */
+
+// ---------------------------------------------------------------- ausência
+
+/** Soma o tempo real de ausência de quem está desconectado com o relógio andando; passou do limite, o agente assume. */
+export function trackAbsence(before: MatchState, after: MatchState, realDeltaMs: number): MatchState {
+  // Relógio parado (pausa, ninguém conectado): o tempo real não conta como ausência de jogo.
+  if (before.clock.paused || !(realDeltaMs > 0)) return after;
+  let state = after;
+  const offline = { ...state.offlineMs };
+  const agents = { ...state.agents };
+  const drafts: EventDraft[] = [];
+  for (const id of Object.keys(state.world.characters).sort()) {
+    if (state.connectedHumans.includes(id) || agents[id]) continue;
+    offline[id] = (offline[id] ?? 0) + realDeltaMs;
+    if ((offline[id] as number) >= AGENTS.takeoverAfterRealSeconds * 1000) {
+      agents[id] = true;
+      const office = officeOf(state.world, id);
+      drafts.push({
+        type: "agent.took_over",
+        visibility: "PUBLIC",
+        payload: { participantId: id, office },
+      });
+      drafts.push({
+        type: "feed.created",
+        visibility: "PUBLIC",
+        payload: {
+          category: "ANNOUNCEMENT",
+          text: "Um agente virtual assumiu temporariamente um cargo cujo jogador está desconectado. Ele cuida só do essencial e devolve o controle na volta.",
+          source: { type: "agent", id },
+        },
+      });
+    }
+  }
+  state = { ...state, offlineMs: offline, agents };
+  return drafts.length > 0 ? appendEvents(state, drafts) : state;
+}
+
+/** Reconexão: o jogador retoma o cargo. O que o agente já fez permanece. */
+export function releaseAgent(state: MatchState, participantId: string): MatchState {
+  const offline = { ...state.offlineMs, [participantId]: 0 };
+  if (!state.agents[participantId]) return { ...state, offlineMs: offline };
+  const agents = { ...state.agents };
+  delete agents[participantId];
+  return appendEvents({ ...state, offlineMs: offline, agents }, [
+    { type: "agent.released", visibility: "PUBLIC", payload: { participantId, office: officeOf(state.world, participantId) } },
+    {
+      type: "feed.created",
+      visibility: "PUBLIC",
+      payload: { category: "ANNOUNCEMENT", text: "Um jogador voltou e retomou o cargo que estava com um agente virtual.", source: { type: "agent", id: participantId } },
+    },
+  ]);
+}
+
+// ---------------------------------------------------------------- decisões
+
+interface Decision {
+  type: string;
+  payload: unknown;
+  /** Texto para o jogador ler quando voltar. */
+  summary: string;
+}
+
+/** O agente só escolhe o que não piora nada: nada de acordo rompido, indicador pior, confiança ou serviço em queda. */
+const harmful = (o: CardOption): boolean =>
+  o.effects.some((e) => {
+    switch (e.type) {
+      case "AGREEMENT":
+        return e.bonus < 0;
+      case "NATIONAL_INDICATOR":
+        return e.indicator === "costOfLiving" ? e.value > 0 : e.value < 0;
+      case "TRUST":
+      case "INFLUENCE":
+      case "REGIONAL_SERVICES":
+        return e.value < 0;
+      default:
+        return false;
+    }
+  });
+
+/** Opção segura e acessível, ou null: não vale gastar o que sobra da reserva nem a influência guardada. */
+function chooseOption(w: WorldState, card: CardInstance): { option: CardOption; summary: string } | null {
+  const def = getCard(card.definitionId);
+  const ch = w.characters[card.recipientParticipantId];
+  if (!ch) return null;
+  const seat = w.offices[card.recipientOffice];
+  const reserve = toCents(AGENTS.treasuryReserveCredits);
+
+  if (def.category === "SCHEME") {
+    const refuse = def.options.find((o) => o.scheme === "REFUSE");
+    return refuse ? { option: refuse, summary: `recusou a oferta reservada "${def.title}"` } : null;
+  }
+  for (const o of def.options) {
+    if (o.scheme) continue;
+    const cost = toCents(o.publicCost);
+    const isCrisis = def.category === "CRISIS";
+    // Crise tem prioridade e pode usar a reserva; o resto só gasta o que passa dela.
+    if (cost > 0 && w.treasury - cost < (isCrisis ? 0 : reserve)) continue;
+    if (o.requiresWorkSlot && seat.busySlots >= ECONOMY.workSlotsPerOffice) continue;
+    if ((o.influenceCost ?? 0) > 0 && ch.influence - (o.influenceCost ?? 0) < AGENTS.influenceReserve) continue;
+    if (harmful(o)) continue;
+    // Só age quando a opção faz alguma coisa; "deixar passar" é o mesmo que deixar expirar.
+    if (o.effects.length === 0 && !o.durationMonths && cost === 0) continue;
+    return { option: o, summary: `escolheu "${o.label}" em "${def.title}"` };
+  }
+  return null;
+}
+
+/** Decisões pendentes do agente que age em nome de `pid`, em ordem de prazo. */
+export function agentDecisions(state: MatchState, pid: string): Decision[] {
+  const w = state.world;
+  const now = state.clock.gameTimeMs;
+  const out: Decision[] = [];
+  const lead = AGENTS.deadlineLeadMonths * GAME_MONTH_MS;
+
+  const cards = Object.values(w.cards)
+    .filter((c) => c.recipientParticipantId === pid && c.status === "PENDING")
+    .sort((a, b) => a.expiresAtMs - b.expiresAtMs);
+  for (const card of cards) {
+    const def = getCard(card.definitionId);
+    // Prazo primeiro: age perto do vencimento para o jogador que volta ainda poder decidir; crise não espera.
+    if (def.category !== "CRISIS" && card.expiresAtMs - now > lead) continue;
+    const pick = chooseOption(w, card);
+    if (pick) out.push({ type: "card.respond", payload: { cardId: card.id, optionId: pick.option.id }, summary: pick.summary });
+  }
+
+  const office = officeOf(w, pid);
+  const bills = Object.values(w.bills);
+  if (office === "CHAMBER" || office === "SENATE") {
+    const stage = office === "CHAMBER" ? "CHAMBER_AGENDA" : "SENATE_REVIEW";
+    const busy = bills.some((b) => b.vote?.house === office);
+    for (const b of bills) {
+      if (busy) break;
+      // Pauta só perto do arquivamento, para o jogador que volta ainda decidir.
+      const due = state.scheduler.events.find((e) => e.id === b.deadlineEventId && e.status === "PENDING")?.dueAtGameTimeMs;
+      if (b.stage === stage && due !== undefined && due - now <= lead / 2) {
+        out.push({ type: "bill.schedule", payload: { billId: b.id }, summary: `pautou o projeto "${b.title}" antes do prazo de arquivamento` });
+        break;
+      }
+    }
+  }
+  if (office === "PRESIDENT") {
+    for (const b of bills) {
+      if (b.stage === "AWAITING_SANCTION" && b.investment <= w.treasury) out.push({ type: "bill.sanction", payload: { billId: b.id }, summary: `sancionou o projeto "${b.title}"` });
+    }
+  }
+  if (w.continuation && !(pid in w.continuation.votes)) {
+    out.push({ type: "continuation.vote", payload: { end: false }, summary: "votou por continuar a sessão" });
+  }
+  return out;
+}
+
+/**
+ * Executa as decisões dos agentes pelo mesmo pipeline dos humanos. Chamado pela sala depois de cada
+ * avanço do tempo. Relógio pausado: nada acontece.
+ */
+export function applyAgents(start: MatchState, registry: CommandRegistry): MatchState {
+  if (start.status !== "ACTIVE" || start.clock.paused) return start;
+  let state = start;
+  for (const pid of Object.keys(state.agents).sort()) {
+    if (!state.agents[pid]) continue;
+    let done = 0;
+    for (const d of agentDecisions(state, pid)) {
+      if (done >= AGENTS.maxCommandsPerPass) break;
+      const seq = state.agentSeq + 1;
+      const run = processCommand(
+        { ...state, agentSeq: seq },
+        pid,
+        { commandId: `agent-${String(seq).padStart(8, "0")}`, matchId: state.matchId, type: d.type, payload: d.payload },
+        registry,
+      );
+      state = run.state;
+      done++;
+      if (run.result.accepted) {
+        state = appendEvents(state, [
+          { type: "agent.acted", visibility: "PARTICIPANT", audienceIds: [pid], payload: { commandType: d.type, summary: `O agente virtual ${d.summary}.` } },
+        ]);
+      }
+    }
+  }
+  return state;
+}
