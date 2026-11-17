@@ -54,6 +54,25 @@ Mudança registrada: até o Marco 8, ministérios recebiam o quinto e o sexto
 jogadores. A troca por governadores veio com partidos e impostos, a pedido,
 antes do teste com amigos (ver 05-PLANO, regras de escopo).
 
+## 3.2 Ministérios (coalizão)
+
+Seis ministérios fictícios: Fazenda, Saúde, Educação, Infraestrutura,
+Justiça e Casa Civil. Começam vagos. Ministros não são jogadores.
+
+- Qualquer jogador com partido indica um nome (fictício) para um
+  ministério; uma indicação por partido em cada ministério.
+- A Presidência nomeia um indicado (3 de influência, competência média)
+  ou um técnico sem partido (6, competência forte). Trocar ou demitir
+  custa mais 3, e o mesmo ministério só muda de novo depois de 3 meses.
+- Partido com ministro vira base do governo (mesmo criado como
+  oposição), seus membros ganham +1 de influência a cada 4 meses e um
+  pouco de apoio das bancadas nos próprios projetos. Se o ministro cai,
+  cada membro perde 2 de influência.
+- Efeitos (pleno com técnico, 60% com indicado): Fazenda, +1 crédito/mês;
+  Saúde, Educação e Infraestrutura, +20% de serviço nas leis do setor;
+  Justiça, estabilidade sobe devagar; Casa Civil, apoio das bancadas aos
+  projetos de governistas.
+
 ## 3.1 Partidos
 
 No lobby, cada jogador cria um partido (sigla fictícia de 2 a 6 caracteres;

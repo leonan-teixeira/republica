@@ -27,6 +27,7 @@ import { changeIndicator, creditShares } from "./population";
 import { gainInfluence } from "./integrity";
 import { news } from "./news";
 import { rewardGovernmentBillDefeated, rewardLawSanctioned } from "./parties";
+import { cabinetBancadaBonus, sectorProgramBonus } from "./cabinet";
 import type { CommandHandler, EventDraft, HandlerOutcome, MatchState, ScheduledHandler } from "./pipeline";
 import { nextInt } from "./rng";
 import { cancel as cancelScheduled } from "./scheduler";
@@ -89,7 +90,9 @@ function supportOf(b: Bancada, bill: Bill, publicSupport: boolean, bonus = 0): n
 /** Acordos ativos do autor somam apoio aos projetos dele (02-SISTEMAS, seção 6). Validade e cumprimento: expiram no prazo. */
 export function agreementBonus(w: WorldState, bill: Bill, nowMs: number): number {
   const ch = w.characters[bill.authorParticipantId];
-  return ch ? ch.agreements.filter((a) => a.expiresAtMs > nowMs).reduce((s, a) => s + a.bonus, 0) : 0;
+  const agreements = ch ? ch.agreements.filter((a) => a.expiresAtMs > nowMs).reduce((s, a) => s + a.bonus, 0) : 0;
+  // Ministérios: Casa Civil ajuda governistas; partido com ministro ganha apoio nas bancadas.
+  return agreements + cabinetBancadaBonus(w, bill.authorParticipantId);
 }
 
 function tendencies(bill: Bill, house: House, publicSupport: boolean, bonus = 0): BancadaTendency[] {
@@ -613,7 +616,8 @@ const programComplete: ScheduledHandler = (state, event) => {
   const gain = Math.round((reserved / 100) * LEGISLATION.servicesPerCredit * factor);
   const cause = { type: "bill", id: billId };
   const side = POPULATION.sectorEffects[bill.sector] ?? { servicesShare: 1, employment: 0, economicActivity: 0, costOfLiving: 0 };
-  const servicesGain = Math.round(gain * side.servicesShare);
+  // Ministério do setor ocupado: a lei rende mais serviço ao concluir.
+  const servicesGain = Math.round(gain * side.servicesShare * (1 + sectorProgramBonus(w, bill.sector)));
   const fx = changeRegionServices(next, bill.regionId, servicesGain, {
     regionId: bill.regionId,
     crisisId: null,

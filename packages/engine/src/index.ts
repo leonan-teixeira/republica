@@ -10,6 +10,7 @@ export * from "./news";
 export * from "./offices";
 export * from "./parties";
 export * from "./governors";
+export * from "./cabinet";
 export * from "./taxes";
 export * from "./pause";
 export * from "./pipeline";

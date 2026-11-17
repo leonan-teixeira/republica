@@ -73,3 +73,4 @@ export * from "./election";
 export * from "./feedback";
 export * from "./parties";
 export * from "./taxes";
+export * from "./cabinet";

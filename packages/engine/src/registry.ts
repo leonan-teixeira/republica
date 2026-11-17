@@ -8,6 +8,7 @@ import type { CommandHandler, CommandRegistry, ScheduledHandler, ScheduledRegist
 import { sessionCommands, sessionScheduled } from "./summary";
 import { populationCommands, populationScheduled, settlePromises } from "./population";
 import { governorCommands } from "./governors";
+import { cabinetCommands } from "./cabinet";
 import { taxCommands } from "./taxes";
 
 /**
@@ -53,6 +54,7 @@ export const defaultCommands: CommandRegistry = {
     ...sessionCommands,
     ...taxCommands,
     ...governorCommands,
+    ...cabinetCommands,
   }),
 };
 

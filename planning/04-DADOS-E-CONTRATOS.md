@@ -613,6 +613,15 @@ Migrações precisam ser explícitas.
 - Cartas: quem recebia carta de Serviços Públicos agora inclui os governadores, sempre na própria região; carta de crise só vai ao governador da região atingida.
 - Bots: Presidência sobe o imposto de renda com o tesouro abaixo de 15 e volta ao moderado acima de 60; Governador investe o caixa assim que junta 2 créditos. O agente de jogador ausente não mexe em impostos.
 
+## Ministérios
+
+- `MINISTRIES` = FAZENDA, SAUDE, EDUCACAO, INFRAESTRUTURA, JUSTICA, CASA_CIVIL (`@republica/contracts`). Os cargos `ECONOMY` e `PUBLIC_SERVICES` continuam no código como assentos de agente (cartas) e somem da lista do Governo na interface.
+- Comandos: `minister.nominate { ministry, name }` (membro de partido; nome de 3 a 30 caracteres, só exibição), `minister.appoint { ministry, nominationId | "TECH" }` e `minister.dismiss { ministry }` (só Presidência). Eventos públicos: `minister.nominated`, `minister.appointed`, `minister.dismissed`.
+- Estado: `world.cabinet { ministers, nominations, changedAtMs, counter }`; ausente em partidas antigas (gabinete vazio).
+- Oposição de fato (`effectiveOpposition`): partido de oposição com ministro conta como governista em todos os efeitos de partido.
+- Bots: membro de partido indica um nome para o primeiro ministério vago sem indicação do partido; Presidência bot espera o primeiro mês, nomeia no máximo um por mês, prefere indicação da base, e só nomeia técnico com folga de influência.
+- Simulador cria dois partidos de bots (base e oposição) para exercitar a coalizão.
+
 ## Questionário do teste
 
 - As 6 perguntas de 05-PLANO ("Primeiro teste com amigos") ficam em `FEEDBACK_QUESTIONS` (`@republica/contracts`), com opções fechadas, mais um comentário opcional de até 500 caracteres.

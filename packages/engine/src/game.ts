@@ -20,6 +20,7 @@ import { news } from "./news";
 import type { CommandHandler, EventDraft, MatchState, ScheduledHandler } from "./pipeline";
 import { nextInt, shuffle } from "./rng";
 import { regionalTaxMonthly } from "./governors";
+import { cabinetMonthly, fazendaRevenue } from "./cabinet";
 import { federalTaxRevenue, taxMonthlyEffects } from "./taxes";
 import { cancel as cancelScheduled, schedule } from "./scheduler";
 import {
@@ -874,7 +875,7 @@ const economyMonthly: ScheduledHandler = (state, event) => {
   const w = state.world;
   const month = Math.round(event.dueAtGameTimeMs / GAME_MONTH_MS);
 
-  const taxRevenue = federalTaxRevenue(w);
+  const taxRevenue = federalTaxRevenue(w) + fazendaRevenue(w);
   const income = toCents(ECONOMY.incomeBaseCredits) + Math.round((w.economicActivity * 100) / ECONOMY.incomeActivityDivisor) + taxRevenue;
   const baseCost = toCents(ECONOMY.baseMonthlyCostCredits);
   // Programas opcionais com manutenção, do mais recente para o mais antigo.
@@ -941,6 +942,9 @@ const economyMonthly: ScheduledHandler = (state, event) => {
   const regional = regionalTaxMonthly(next, month);
   next = regional.state;
   events.push(...regional.events);
+  const cabinet = cabinetMonthly(next, month);
+  next = cabinet.state;
+  events.push(...cabinet.events);
   if (shortfall > 0) {
     events.push(
       { type: "budget.shortfall", visibility: "PUBLIC", payload: { month, shortfall } },

@@ -2,6 +2,7 @@ import { ECONOMY, ELECTION, INTEGRITY, POPULATION, toCents } from "@republica/co
 import { OFFICES, REGION_IDS, type BillStage, type CaseStage, type House, type Office, type RegionId, type Sector } from "@republica/contracts";
 import type { OfficeAssignment } from "./offices";
 import type { TaxState } from "./taxes";
+import type { CabinetState } from "./cabinet";
 
 export type CardStatus = "PENDING" | "QUEUED" | "ANSWERED" | "EXPIRED" | "VOID";
 
@@ -243,6 +244,8 @@ export interface WorldState {
   taxes?: TaxState;
   /** Imposto estadual e caixa de cada região, geridos pelo Governador (ausente em partidas anteriores). */
   regionalTaxes?: Record<RegionId, RegionalTax>;
+  /** Ministérios: nomeados pela Presidência entre indicações dos partidos (ausente em partidas anteriores). */
+  cabinet?: CabinetState;
 }
 
 export interface RegionalTax {

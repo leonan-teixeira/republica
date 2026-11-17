@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { DEFAULT_MATCH_CONFIG, GAME_MONTH_MS, type MatchConfig } from "@republica/config";
 import {
   applyAgents,
+  cabinetOf,
   defaultCommands,
   defaultScheduledHandlers,
   nationalSummary,
@@ -36,6 +37,8 @@ export interface RunStats {
   projectsCompleted: number;
   /** Disputas decididas e quantas um jogador (bot) venceu contra o candidato virtual. */
   elections: { races: number; humanWins: number; byOffice: Record<string, number> };
+  /** Ministérios ocupados no fim, quantos com indicado de partido, e nomeações no total. */
+  cabinet: { filled: number; fromParties: number; appointments: number };
   crises: { started: number; ended: number };
   influence: { min: number; avg: number; max: number };
   /** Personagens com objetivo pessoal completo (100%) no fim, por objetivo. */
@@ -52,7 +55,13 @@ const credits = (cents: number) => round1(cents / 100);
 /** Uma partida só de bots, avançando o relógio em quartos de mês e deixando os agentes agirem a cada passo. */
 export function simulateMatch(opts: SimOptions): { state: MatchState; stats: RunStats } {
   const ids = Array.from({ length: opts.players }, (_, i) => `bot-${i + 1}`);
-  let s: MatchState = startMatch({ matchId: `sim-${opts.seed}`, seed: opts.seed, participantIds: ids, config: opts.config ?? DEFAULT_MATCH_CONFIG, botIds: ids }).state;
+  // Dois partidos, para exercitar coalizão: metade base do governo, metade oposição.
+  const half = Math.ceil(ids.length / 2);
+  const parties = [
+    { id: "base", sigla: "BASE", opposition: false, memberIds: ids.slice(0, half) },
+    { id: "opos", sigla: "OPOS", opposition: true, memberIds: ids.slice(half) },
+  ];
+  let s: MatchState = startMatch({ matchId: `sim-${opts.seed}`, seed: opts.seed, participantIds: ids, config: opts.config ?? DEFAULT_MATCH_CONFIG, botIds: ids, parties }).state;
   const servicesStart = servicesAverage(s.world);
   const realStep = GAME_MONTH_MS / s.clock.speedMultiplier / STEPS_PER_MONTH;
   let minTreasury = s.world.treasury;
@@ -99,6 +108,14 @@ export function simulateMatch(opts: SimOptions): { state: MatchState; stats: Run
     },
     projectsCompleted: count("project.completed"),
     elections,
+    cabinet: (() => {
+      const ministers = Object.values(cabinetOf(w).ministers);
+      return {
+        filled: ministers.filter(Boolean).length,
+        fromParties: ministers.filter((m) => m?.partyId).length,
+        appointments: count("minister.appointed"),
+      };
+    })(),
     crises: { started: count("crisis.started"), ended: Object.values(w.crises).filter((c) => c.status === "ENDED").length },
     influence: { min: Math.min(...influences), avg: round1(influences.reduce((a, b) => a + b, 0) / influences.length), max: Math.max(...influences) },
     objectives,
@@ -180,6 +197,9 @@ const LABELS: Record<string, string> = {
   "elections.byOffice.GOVERNOR_CENTRO_OESTE": "  vitória Gov. Centro-Oeste",
   "elections.byOffice.GOVERNOR_SUDESTE": "  vitória Gov. Sudeste",
   "elections.byOffice.GOVERNOR_SUL": "  vitória Gov. Sul",
+  "cabinet.filled": "ministérios ocupados (fim)",
+  "cabinet.fromParties": "  com indicado de partido",
+  "cabinet.appointments": "nomeações de ministro",
   "crises.started": "crises",
   "crises.ended": "crises encerradas",
   "influence.min": "influência mínima",

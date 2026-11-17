@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { CommandResult } from "@republica/contracts";
+import { MINISTRY_OFFICES, type CommandResult } from "@republica/contracts";
 import { describeGameTime, interpolateGameTime } from "../lib/calendar";
 import type { ClientGame } from "../lib/gameState";
 import { OFFICE_INFO, selectFeed, selectMyOffice, selectOffices } from "../lib/selectors";
@@ -22,6 +22,7 @@ import { Election } from "./Election";
 import { Integrity } from "./Integrity";
 import { Opinion } from "./Opinion";
 import { Taxes } from "./Taxes";
+import { Ministries } from "./Ministries";
 import { Tutorial } from "./Tutorial";
 import { WorldMap } from "./WorldMap";
 
@@ -160,6 +161,14 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
             onCommand={onCommand}
           />
           <Taxes events={game.events} office={myOffice} gameTimeMs={gameTime} onCommand={onCommand} />
+          <Ministries
+            events={game.events}
+            office={myOffice}
+            myParty={partyOf(participantId)}
+            myInfluence={world.resources?.influence ?? null}
+            gameTimeMs={gameTime}
+            onCommand={onCommand}
+          />
           <Election events={game.events} gameTimeMs={gameTime} participantId={participantId} nameOf={nameOf} onCommand={onCommand} />
           <Integrity events={game.events} office={myOffice} participantId={participantId} nameOf={nameOf} onCommand={onCommand} />
           <Opinion
@@ -176,7 +185,7 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
           <section className="card">
             <h2>Governo</h2>
             <ul className="seats">
-              {seats.map((s) => {
+              {seats.filter((s) => !MINISTRY_OFFICES.includes(s.office)).map((s) => {
                 const human = s.occupant.kind === "HUMAN" ? s.occupant : null;
                 const mine = human?.participantId === participantId;
                 const bot = human ? names.get(human.participantId)?.bot === true : false;

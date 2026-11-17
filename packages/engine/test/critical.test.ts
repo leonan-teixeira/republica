@@ -181,6 +181,9 @@ describe("autorização de todos os comandos", () => {
     "tax.set": { tax: "INCOME", level: 2 },
     "governor.tax": { level: 2 },
     "governor.invest": { credits: 1 },
+    "minister.nominate": { ministry: "SAUDE", name: "Fulana de Tal" },
+    "minister.appoint": { ministry: "SAUDE", nominationId: "TECH" },
+    "minister.dismiss": { ministry: "SAUDE" },
   };
 
   it("quem não é jogador da partida não consegue executar nenhum comando", () => {
@@ -210,5 +213,9 @@ describe("autorização de todos os comandos", () => {
     expect(run(holder("CHAMBER"), "tax.set", payloads["tax.set"]).result.error!.code).toBe("FORBIDDEN");
     expect(run(holder("PRESIDENT"), "governor.tax", payloads["governor.tax"]).result.error!.code).toBe("FORBIDDEN");
     expect(run(holder("SENATE"), "governor.invest", payloads["governor.invest"]).result.error!.code).toBe("FORBIDDEN");
+    // Ministérios: só a Presidência nomeia e demite; sem partido não indica.
+    expect(run(holder("CHAMBER"), "minister.appoint", payloads["minister.appoint"]).result.error!.code).toBe("FORBIDDEN");
+    expect(run(holder("CHAMBER"), "minister.dismiss", payloads["minister.dismiss"]).result.error!.code).toBe("FORBIDDEN");
+    expect(run(holder("CHAMBER"), "minister.nominate", payloads["minister.nominate"]).result.error!.code).toBe("FORBIDDEN");
   });
 });

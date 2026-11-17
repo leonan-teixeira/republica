@@ -234,6 +234,34 @@ export const TAXES = {
   },
 } as const;
 
+/**
+ * Ministérios (presidencialismo de coalizão). Custos em influência da Presidência.
+ * Efeitos multiplicados pela competência: forte 1, média 0,6.
+ */
+export const CABINET = {
+  competence: { FORTE: 1, MEDIA: 0.6 },
+  /** Indicado de partido é mais barato; técnico sem partido é mais competente e mais caro. */
+  appointCost: { party: 3, tech: 6 },
+  dismissCost: 3,
+  /** Membros do partido do demitido perdem isto de influência. */
+  dismissPartyPenalty: 2,
+  /** Meses entre duas mudanças no mesmo ministério. */
+  changeCooldownMonths: 3,
+  /** Membros de partido com ministro: +1 de influência a cada tantos meses. */
+  // Calibrado com `npm run simulate` (2 partidos de bots): o primeiro corte dava influência média 70.
+  partyInfluenceGain: 1,
+  partyInfluenceEveryMonths: 4,
+  /** Apoio extra das bancadas aos projetos de membros de partido com ministro. */
+  partyBancadaBonus: 0.1,
+  effects: {
+    fazendaIncomeCredits: 1,
+    /** Fração extra de serviço público nas leis do setor ao concluir. */
+    sectorProgramBonus: 0.2,
+    justicaStabilityPerMonth: 0.06,
+    casaCivilBancadaBonus: 0.1,
+  },
+} as const;
+
 /** Fim de sessão (02-SISTEMAS, seção 15). */
 export const SESSION = {
   score: { contribution: 0.4, trust: 0.25, objective: 0.2, trajectory: 0.15 },

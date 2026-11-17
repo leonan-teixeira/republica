@@ -1,6 +1,7 @@
-import { AGENTS, ECONOMY, GAME_MONTH_MS, TAXES, toCents } from "@republica/config";
+import { AGENTS, CABINET, ECONOMY, GAME_MONTH_MS, TAXES, toCents } from "@republica/config";
 import { getCard } from "@republica/content";
-import { FINAL_STAGES, GOVERNOR_REGION, PROPOSER_OFFICES, REGION_IDS, SECTORS, isGovernor, type CardOption } from "@republica/contracts";
+import { FINAL_STAGES, GOVERNOR_REGION, MINISTRIES, PROPOSER_OFFICES, REGION_IDS, SECTORS, TECH_NOMINATION, isGovernor, type CardOption } from "@republica/contracts";
+import { cabinetOf, effectiveOpposition } from "./cabinet";
 import { regionalTaxesOf } from "./governors";
 import { taxesOf } from "./taxes";
 import { appendEvents, processCommand, type CommandRegistry, type EventDraft, type MatchState } from "./pipeline";
@@ -191,6 +192,50 @@ function botTaxDecisions(state: MatchState, pid: string): Decision[] {
   return out;
 }
 
+const BOT_MINISTER_NAMES = ["Helena Prado", "Otávio Reis", "Marta Lins", "Caio Fontes", "Irene Bastos", "Jonas Leal", "Lúcia Mota", "Rui Albuquerque"];
+
+/**
+ * Ministérios, só para bots. Membro de partido indica um nome para o primeiro ministério vago
+ * sem indicação do seu partido. Presidência nomeia um por vez, se a influência deixa folga:
+ * prefere indicação de partido da base, depois qualquer indicação, por fim o técnico.
+ */
+function botCabinetDecisions(state: MatchState, pid: string): Decision[] {
+  const w = state.world;
+  const c = cabinetOf(w);
+  const vacant = MINISTRIES.filter((m) => c.ministers[m] === null);
+  if (vacant.length === 0) return [];
+  const out: Decision[] = [];
+  const partyId = w.characters[pid]?.partyId;
+  if (partyId && w.parties?.[partyId]) {
+    const target = vacant.find((m) => !c.nominations.some((n) => n.partyId === partyId && n.ministry === m));
+    if (target) {
+      const name = BOT_MINISTER_NAMES[(c.counter + MINISTRIES.indexOf(target)) % BOT_MINISTER_NAMES.length]!;
+      out.push({ type: "minister.nominate", payload: { ministry: target, name }, summary: `indicou ${name} para um ministério` });
+    }
+  }
+  // Ritmo: espera o primeiro mês (para jogadores indicarem) e nomeia no máximo um por mês.
+  const lastChange = Math.max(-Infinity, ...Object.values(c.changedAtMs));
+  const paced = state.clock.gameTimeMs >= GAME_MONTH_MS && state.clock.gameTimeMs - lastChange >= GAME_MONTH_MS;
+  if (officeOf(w, pid) === "PRESIDENT" && paced) {
+    const influence = w.characters[pid]!.influence;
+    for (const m of vacant) {
+      const last = c.changedAtMs[m];
+      if (last !== undefined && state.clock.gameTimeMs - last < CABINET.changeCooldownMonths * GAME_MONTH_MS) continue;
+      const options = c.nominations.filter((n) => n.ministry === m);
+      const base = options.find((n) => effectiveOpposition(w, n.partyId) === false) ?? options[0];
+      if (base && influence - CABINET.appointCost.party >= AGENTS.influenceReserve) {
+        out.push({ type: "minister.appoint", payload: { ministry: m, nominationId: base.id }, summary: `nomeou ${base.name} para um ministério` });
+        break;
+      }
+      if (!base && influence - CABINET.appointCost.tech >= AGENTS.influenceReserve * 2) {
+        out.push({ type: "minister.appoint", payload: { ministry: m, nominationId: TECH_NOMINATION }, summary: "nomeou um técnico para um ministério" });
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 /** Decisões pendentes do agente que age em nome de `pid`, em ordem de prazo. */
 export function agentDecisions(state: MatchState, pid: string): Decision[] {
   const w = state.world;
@@ -232,6 +277,7 @@ export function agentDecisions(state: MatchState, pid: string): Decision[] {
     const proposal = botProposal(state, pid);
     if (proposal) out.push(proposal);
     out.push(...botTaxDecisions(state, pid));
+    out.push(...botCabinetDecisions(state, pid));
   }
   if (office === "PRESIDENT") {
     for (const b of bills) {

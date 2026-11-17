@@ -1,4 +1,5 @@
 import { INFLUENCE } from "@republica/config";
+import { effectiveOpposition } from "./cabinet";
 import { gainInfluence } from "./integrity";
 import type { EventDraft, MatchState } from "./pipeline";
 import type { Party, WorldState } from "./world";
@@ -20,10 +21,11 @@ export function partyOf(w: WorldState, participantId: string): Party | null {
   return id ? (w.parties?.[id] ?? null) : null;
 }
 
+/** Lado de fato: partido de oposição com ministro conta como base do governo. */
 const membersWhere = (w: WorldState, opposition: boolean): string[] =>
   Object.keys(w.characters)
     .sort()
-    .filter((id) => partyOf(w, id)?.opposition === opposition);
+    .filter((id) => effectiveOpposition(w, w.characters[id]?.partyId) === opposition);
 
 function rewardAll(state: MatchState, ids: readonly string[], amount: number): { state: MatchState; events: EventDraft[] } {
   let next = state;
@@ -43,14 +45,13 @@ export function rewardLawSanctioned(state: MatchState): { state: MatchState; eve
 
 /** Projeto de autor governista rejeitado ou vetado: a oposição soma influência. */
 export function rewardGovernmentBillDefeated(state: MatchState, authorParticipantId: string): { state: MatchState; events: EventDraft[] } {
-  const author = partyOf(state.world, authorParticipantId);
-  if (!author || author.opposition) return { state, events: [] };
+  if (effectiveOpposition(state.world, state.world.characters[authorParticipantId]?.partyId) !== false) return { state, events: [] };
   return rewardAll(state, membersWhere(state.world, true), INFLUENCE.party.oppositionGovernmentBillDefeated);
 }
 
 /** Bônus extra de denúncia para quem é da oposição. */
 export const oppositionReportBonus = (w: WorldState, reporterId: string): number =>
-  partyOf(w, reporterId)?.opposition === true ? INFLUENCE.party.oppositionReportBonus : 0;
+  effectiveOpposition(w, w.characters[reporterId]?.partyId) === true ? INFLUENCE.party.oppositionReportBonus : 0;
 
 /** Aplica os partidos do lobby ao mundo inicial. Ignora membros que não são participantes. */
 export function applyParties(w: WorldState, parties: readonly PartyInput[]): { world: WorldState; events: EventDraft[] } {
