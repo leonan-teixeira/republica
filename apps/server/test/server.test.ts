@@ -52,7 +52,9 @@ describe("sala e início", () => {
     clients.push(extra);
     await extra.emit("room.join", { code: l.code, displayName: "Quarto" });
     expect((await extra.emit("room.start")).error.code).toBe("FORBIDDEN");
-    expect((await l.clients[0]!.emit("room.start")).ok).toBe(true);
+    // Como o navegador faz: sem payload, só o ack.
+    expect((await l.clients[0]!.socket.timeout(2_000).emitWithAck("room.start")).ok).toBe(true);
+    expect((await l.clients[1]!.socket.timeout(2_000).emitWithAck("game.resync")).ok).toBe(true);
 
     const late = await connect(url);
     clients.push(late);

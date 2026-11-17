@@ -114,7 +114,7 @@ export function useGame() {
   }, [adopt]);
 
   useEffect(() => {
-    if (game.needsResync) void socketRef.current?.emitWithAck("game.resync");
+    if (game.needsResync) void socketRef.current?.emitWithAck("game.resync", {});
   }, [game.needsResync]);
 
   const enter = useCallback(
@@ -148,7 +148,7 @@ export function useGame() {
   const startMatch = useCallback(async () => {
     setError(null);
     try {
-      const r = (await socketRef.current?.timeout(5000).emitWithAck("room.start")) as Ack | undefined;
+      const r = (await socketRef.current?.timeout(5000).emitWithAck("room.start", {})) as Ack | undefined;
       if (r && !r.ok) setError(r.error.message);
     } catch {
       setError("Sem resposta do servidor. Tente novamente.");

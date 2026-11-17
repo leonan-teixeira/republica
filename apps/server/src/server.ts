@@ -178,7 +178,10 @@ export function createGameServer(options: GameServerOptions = {}) {
     /** Envolve um handler: limite de taxa, erro tipado e ack seguro. */
     const handle =
       (fn: (payload: unknown, session: Session | undefined) => Promise<unknown>) =>
-      async (payload: unknown, ack?: Ack) => {
+      async (...args: unknown[]) => {
+        // Evento emitido sem payload (`emitWithAck("room.start")`): o ack chega como primeiro argumento.
+        const ack = (typeof args.at(-1) === "function" ? args.at(-1) : undefined) as Ack | undefined;
+        const payload = ack && args.length === 1 ? undefined : args[0];
         const reply = (r: unknown) => typeof ack === "function" && ack(r);
         if (!bucket.take()) {
           metrics.inc("rate_limited");
