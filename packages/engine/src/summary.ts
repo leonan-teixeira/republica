@@ -37,10 +37,10 @@ export interface ObjectiveDef {
 
 /** Cada objetivo é viável em mais de um cargo, por ações do próprio personagem (02-SISTEMAS, seção 15). */
 export const OBJECTIVES: readonly ObjectiveDef[] = [
-  { id: "SERVICES", label: "Melhorar os serviços públicos", description: "Levar a média dos serviços públicos do país a 75 pontos, com leis, obras, investimentos regionais e respostas a crises.", secret: false },
+  { id: "SERVICES", label: "Melhorar os serviços públicos", description: "Levar a média dos serviços públicos do país a 85 pontos, com leis, obras, investimentos regionais e respostas a crises.", secret: false },
   { id: "INFRASTRUCTURE", label: "Entregar infraestrutura", description: "Concluir 2 programas de infraestrutura que você propôs, sancionou ou apoiou.", secret: false },
   { id: "ELECTION", label: "Vencer uma eleição", description: "Ganhar a disputa pelo cargo que você escolher ao fim de um mandato.", secret: false },
-  { id: "INFLUENCE", label: "Aumentar a influência", description: "Chegar a 70 de influência, com leis sancionadas, obras entregues, crises resolvidas, eleições e denúncias.", secret: true },
+  { id: "INFLUENCE", label: "Aumentar a influência", description: "Chegar a 78 de influência, com leis sancionadas, obras entregues, crises resolvidas, eleições, denúncias e ministérios do seu partido.", secret: true },
   { id: "CLANDESTINE", label: "Acumular recursos clandestinos", description: "Juntar 8 créditos de recursos pessoais reservados. Isso envolve riscos.", secret: true },
 ];
 

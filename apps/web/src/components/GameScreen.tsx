@@ -23,6 +23,7 @@ import { Integrity } from "./Integrity";
 import { Opinion } from "./Opinion";
 import { Taxes } from "./Taxes";
 import { Ministries } from "./Ministries";
+import { LiveToasts, PlayerStrip } from "./PlayerStrip";
 import { Tutorial } from "./Tutorial";
 import { WorldMap } from "./WorldMap";
 
@@ -131,6 +132,8 @@ export function GameScreen({ game, room, participantId, onCommand, chat, onChat,
           </button>
         </div>
       </header>
+      <PlayerStrip events={game.events} room={room} participantId={participantId} officeOf={(id) => selectMyOffice(seats, id)} gameTimeMs={gameTime} />
+      <LiveToasts events={game.events} room={room} participantId={participantId} officeOf={(id) => selectMyOffice(seats, id)} />
       <AlertsBar alerts={alerts} />
       <Tutorial
         context={{

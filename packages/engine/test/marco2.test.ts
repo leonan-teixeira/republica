@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MATCH_CONFIG } from "@republica/config";
+import { DEFAULT_MATCH_CONFIG, ECONOMY, toCents } from "@republica/config";
 import { BLACKOUT_CARD_ID, HOSPITAL_CARD_ID } from "@republica/content";
 import {
   appendEvents,
@@ -17,6 +17,10 @@ import {
 import { GOVERNOR_OFFICES, GOVERNOR_REGION, type Office } from "@republica/contracts";
 
 const ids = ["p1", "p2", "p3", "p4", "p5", "p6"];
+/** Tesouro inicial e saldo mensal com atividade 50, em centésimos (vêm da configuração). */
+const T0 = toCents(ECONOMY.initialTreasuryCredits);
+const INCOME = toCents(ECONOMY.incomeBaseCredits) + Math.round((50 * 100) / ECONOMY.incomeActivityDivisor);
+const NET = INCOME - toCents(ECONOMY.baseMonthlyCostCredits);
 /** Sem cartas e crises recorrentes: isola o que cada teste quer provar. */
 const QUIET = { ...DEFAULT_MATCH_CONFIG, recurringCards: false };
 const MONTH_REAL_MS = DEFAULT_MATCH_CONFIG.realSecondsPerMonth * 1000;
@@ -86,14 +90,14 @@ describe("entrega de cartas", () => {
 describe("hospital: reserva, execução e conclusão", () => {
   it("reserva o custo integral, ocupa uma posição e publica o fato", () => {
     const { state, project } = buildHospital(start(), "PRESIDENT");
-    expect(state.world.treasury).toBe(10_000 - 1_200);
+    expect(state.world.treasury).toBe(T0 - 1_200);
     expect(state.world.reserved).toBe(1_200);
-    expect(state.world.treasury + state.world.reserved).toBe(10_000); // reserva não é segunda despesa
+    expect(state.world.treasury + state.world.reserved).toBe(T0); // reserva não é segunda despesa
     expect(state.world.offices.PRESIDENT.busySlots).toBe(1);
 
     const reserved = ofType(state, "budget.reserved").at(-1)!;
     expect(reserved.visibility).toBe("PUBLIC");
-    expect(reserved.payload).toMatchObject({ projectId: project.id, amount: 1_200, treasury: 8_800, reserved: 1_200 });
+    expect(reserved.payload).toMatchObject({ projectId: project.id, amount: 1_200, treasury: T0 - 1_200, reserved: 1_200 });
     expect(ofType(state, "feed.created").at(-1)!.payload).toMatchObject({ source: { type: "project", id: project.id } });
   });
 
@@ -152,7 +156,7 @@ describe("hospital: reserva, execução e conclusão", () => {
     const first = run(s, pid, "card.respond", { cardId: card.id, optionId: "build" }, "cmd-replay-1");
     const second = run(first.state, pid, "card.respond", { cardId: card.id, optionId: "build" }, "cmd-replay-1");
     expect(second.result).toEqual(first.result);
-    expect(second.state.world.treasury).toBe(8_800);
+    expect(second.state.world.treasury).toBe(T0 - 1_200);
     expect(Object.keys(second.state.world.projects)).toHaveLength(1);
   });
 
@@ -160,7 +164,7 @@ describe("hospital: reserva, execução e conclusão", () => {
     const built = buildHospital(start(), "PRESIDENT");
     const again = run(built.state, built.pid, "card.respond", { cardId: built.card.id, optionId: "build" });
     expect(again.result.error?.code).toBe("ALREADY_PROCESSED");
-    expect(again.state.world.treasury).toBe(8_800);
+    expect(again.state.world.treasury).toBe(T0 - 1_200);
   });
 });
 
@@ -190,7 +194,7 @@ describe("pedidos concorrentes e limites", () => {
     const r = run(s, pid, "card.respond", { cardId: card.id, optionId: "build" });
     expect(r.result.error?.code).toBe("NO_WORK_SLOT");
     expect(r.result.error?.message).toContain("posições de trabalho");
-    expect(r.state.world.treasury).toBe(10_000);
+    expect(r.state.world.treasury).toBe(T0);
   });
 
   it("não responde a carta de outro gabinete", () => {
@@ -218,7 +222,7 @@ describe("pedidos concorrentes e limites", () => {
     const card = cardsOf(s, pid, HOSPITAL_CARD_ID)[0]!;
     const r = run(s, pid, "card.respond", { cardId: card.id, optionId: "decline" });
     expect(r.result.accepted).toBe(true);
-    expect(r.state.world.treasury).toBe(10_000);
+    expect(r.state.world.treasury).toBe(T0);
     expect(Object.keys(r.state.world.projects)).toHaveLength(0);
   });
 });
@@ -231,7 +235,7 @@ describe("cancelamento", () => {
     expect(r.result.accepted).toBe(true);
     s = r.state;
     expect(s.world.reserved).toBe(0);
-    expect(s.world.treasury).toBe(8_800 + 200 + 1_080); // multa de 10% = 120
+    expect(s.world.treasury).toBe(T0 - 1_200 + NET + 1_080); // multa de 10% = 120
     expect(s.world.offices.PRESIDENT.busySlots).toBe(0);
     expect(ofType(s, "budget.released").at(-1)!.payload).toMatchObject({ refund: 1_080, penalty: 120 });
 
@@ -287,7 +291,7 @@ describe("crise: apagão", () => {
     s = first.state;
     expect(s.world.crises[crisis.id]!.status).toBe("MITIGATING");
     expect(s.world.regions[crisis.regionId].publicServices).toBe(50 - 8 + 5);
-    expect(s.world.treasury).toBe(10_000 + 2 * 200 - 300);
+    expect(s.world.treasury).toBe(T0 + 2 * NET - 300);
     // Os outros gabinetes que receberam a carta da crise perdem o objeto.
     const dealt = ofType(s, "card.delivered").filter((e) => (e.payload as any).definitionId === BLACKOUT_CARD_ID).length;
     expect(ofType(s, "card.voided").length).toBe(dealt - 1);
@@ -387,9 +391,9 @@ describe("limite de cartas por gabinete", () => {
 describe("economia mensal", () => {
   it("receita 10, custo base 8: +2 créditos por mês com atividade 50", () => {
     const s = advance(start(), 1);
-    expect(s.world.treasury).toBe(10_200);
+    expect(s.world.treasury).toBe(T0 + NET);
     const e = ofType(s, "economy.monthly")[0]!;
-    expect(e.payload).toMatchObject({ month: 1, income: 1_000, baseCost: 800, upkeep: 0, net: 200 });
+    expect(e.payload).toMatchObject({ month: 1, income: INCOME, baseCost: 800, upkeep: 0, net: NET });
   });
 
   const done = (id: string, startedAtMs: number, maintenance: number): Project => ({
@@ -405,14 +409,14 @@ describe("economia mensal", () => {
     s = { ...s, world: { ...s.world, treasury: 100, economicActivity: -1_000 } };
     s = advance(s, 1);
     expect(s.world.treasury).toBe(0);
-    expect(ofType(s, "budget.shortfall")[0]!.payload).toMatchObject({ shortfall: 10_200 }) // em centavos: 100 + (500 - 10_000) - 800;
+    expect(ofType(s, "budget.shortfall")[0]!.payload).toMatchObject({ shortfall: -(100 + toCents(ECONOMY.incomeBaseCredits) - 10_000 - 800) }) // em centavos: 100 + (500 - 10_000) - 800;
     expect(ofType(s, "feed.created").some((e) => (e.payload as any).category === "CRITICISM")).toBe(true);
   });
 
   it("sem caixa, suspende o programa opcional mais recente e só o necessário", () => {
     let s = start();
     const projects = { "project-a": done("project-a", 1_000, 150), "project-b": done("project-b", 2_000, 150) };
-    s = { ...s, world: { ...s.world, treasury: 0, projects } };
+    s = { ...s, world: { ...s.world, treasury: 0, projects, economicActivity: 10 * (10 - ECONOMY.incomeBaseCredits) } }; // receita 10
     s = advance(s, 1);
     expect(s.world.projects["project-b"]!.status).toBe("SUSPENDED");
     expect(s.world.projects["project-a"]!.status).toBe("COMPLETED");
@@ -426,7 +430,7 @@ describe("economia mensal", () => {
   it("programa suspenso não é cobrado de novo nem suspenso de novo", () => {
     let s = start();
     const projects = { "project-a": done("project-a", 1_000, 150), "project-b": done("project-b", 2_000, 150) };
-    s = { ...s, world: { ...s.world, treasury: 0, projects } };
+    s = { ...s, world: { ...s.world, treasury: 0, projects, economicActivity: 10 * (10 - ECONOMY.incomeBaseCredits) } }; // receita 10
     s = advance(s, 4);
     expect(ofType(s, "project.suspended")).toHaveLength(1);
     expect(s.world.projects["project-b"]!.status).toBe("SUSPENDED");

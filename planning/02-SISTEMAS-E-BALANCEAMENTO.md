@@ -78,6 +78,15 @@ Se não houver saldo para despesas recorrentes:
 Dívida exige uma ação específica com limite e custo explícitos.
 O MVP pode manter empréstimos desativados.
 
+Ajuste de tesouro (pedido do playtest: o caixa vivia zerado): receita base
+de 5 para 6 créditos (saldo mensal de +2 para +3 com atividade 50) e
+tesouro inicial de 100 para 120. Com +4 ou +5 o simulador mostrava tudo
+fácil (serviços 86 a 89). Para manter a dificuldade com o dinheiro a mais:
+meta de serviços 85 (antes 75), meta de influência 78 (antes 70) e
+candidato virtual com aprovação base 64 (antes 60). Resultado no
+simulador: ~40% cumprem serviços, ~37% influência; jogadores vencem ~77%
+das disputas.
+
 ## 3.1 Influência
 
 Influência é capital político pessoal, de 0 a 100, visível só ao dono.

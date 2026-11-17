@@ -30,9 +30,13 @@ export const toCents = (credits: number): number => Math.round(credits * CENTS_P
 
 /** Parâmetros fictícios de 02-SISTEMAS-E-BALANCEAMENTO. Regras não carregam números. */
 export const ECONOMY = {
-  initialTreasuryCredits: 100,
-  /** receita = incomeBase + atividade / activityDivisor (créditos por mês). Com atividade 50: 5 + 5 = 10. */
-  incomeBaseCredits: 5,
+  initialTreasuryCredits: 120,
+  /**
+   * receita = incomeBase + atividade / activityDivisor (créditos por mês). Com atividade 50: 6 + 5 = 11,
+   * saldo de +3 por mês. Antes era +2 e o caixa de quem joga vivia zerado (playtest); +4 e +5 deixavam
+   * tudo fácil no simulador (serviços 86 a 89, todos os vereditos bons).
+   */
+  incomeBaseCredits: 6,
   // +10 de atividade = +1 crédito por mês: investir na economia tem retorno visível.
   incomeActivityDivisor: 10,
   baseMonthlyCostCredits: 8,
@@ -172,7 +176,7 @@ export const ELECTION = {
    * bots no automático (entregam, mas sem campanha) vencem cerca de 2 em 3 disputas.
    * `raceSwing` sorteia a força dele na disputa toda; `approvalSpread`, por região.
    */
-  virtual: { approvalBase: 60, raceSwing: 10, approvalSpread: 10, trust: 57, deliveries: 55, campaign: 20 },
+  virtual: { approvalBase: 64, raceSwing: 10, approvalSpread: 10, trust: 57, deliveries: 55, campaign: 20 },
   campaign: { rallyCost: 1, rallyPoints: 12, mediaCost: 2, mediaPoints: 5 },
   /** Margem de erro divulgada nas pesquisas, em pontos percentuais. */
   pollMarginPoints: 4,
@@ -272,7 +276,7 @@ export const SESSION = {
   continuationVoteMonths: 2,
   /** Ver objetivos: progresso de 0 a 100 em relação a estas metas. */
   // Meta de serviços recalibrada com governadores (investimento regional): ver `npm run simulate`.
-  objectives: { servicesTarget: 75, infrastructureTarget: 2, influenceTarget: 70, clandestineTargetCredits: 8 },
+  objectives: { servicesTarget: 85, infrastructureTarget: 2, influenceTarget: 78, clandestineTargetCredits: 8 },
 } as const;
 
 /** Roteiro da demonstração do Marco 2. */

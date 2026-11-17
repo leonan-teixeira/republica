@@ -165,13 +165,13 @@ describe("confiança por cartas", () => {
 });
 
 describe("economia", () => {
-  it("receita: com atividade 50 o saldo mensal segue +2; cada +10 de atividade vale +1 crédito", () => {
+  it("receita: com atividade 50 o saldo mensal é +3; cada +10 de atividade vale +1 crédito", () => {
     const income = (activity: number) => toCents(ECONOMY.incomeBaseCredits) + Math.round((activity * 100) / ECONOMY.incomeActivityDivisor);
-    expect(income(50) - toCents(ECONOMY.baseMonthlyCostCredits)).toBe(toCents(2));
+    expect(income(50) - toCents(ECONOMY.baseMonthlyCostCredits)).toBe(toCents(3));
     expect(income(60) - income(50)).toBe(toCents(1));
     const s = start();
     const after = advance(s, 1.01);
-    expect(after.world.treasury - s.world.treasury).toBe(toCents(2));
+    expect(after.world.treasury - s.world.treasury).toBe(toCents(3));
   });
 });
 
