@@ -66,6 +66,11 @@ export const LEGISLATION = {
 /** População, confiança e comunicação (02-SISTEMAS, seções 9 a 11). Números fictícios. */
 export const POPULATION = {
   initialTrust: 50,
+  /**
+   * Cartas sobem a confiança só até aqui (opções grátis de "prestar contas" repetidas levavam a
+   * 90). Acima disso, só promessas cumpridas e denúncias. Perdas não têm limite.
+   */
+  cardTrustCap: 70,
   initialApproval: 50,
   initialEmployment: 50,
   initialCostOfLiving: 50,
@@ -162,7 +167,12 @@ export const ELECTION = {
   weights: { approval: 0.4, trust: 0.25, deliveries: 0.25, campaign: 0.1 },
   /** Entregas e promessas: 50 + pontos por resultado atribuído + bônus por promessa. */
   deliveries: { perPoint: 1.5, kept: 4, broken: -6 },
-  virtual: { approvalSpread: 10, trust: 50, deliveries: 50, campaign: 20 },
+  /**
+   * Candidato virtual: um adversário médio, não um figurante. Calibrado com `npm run simulate`:
+   * bots no automático (entregam, mas sem campanha) vencem cerca de 2 em 3 disputas.
+   * `raceSwing` sorteia a força dele na disputa toda; `approvalSpread`, por região.
+   */
+  virtual: { approvalBase: 60, raceSwing: 10, approvalSpread: 10, trust: 57, deliveries: 55, campaign: 20 },
   campaign: { rallyCost: 1, rallyPoints: 12, mediaCost: 2, mediaPoints: 5 },
   /** Margem de erro divulgada nas pesquisas, em pontos percentuais. */
   pollMarginPoints: 4,

@@ -35,7 +35,7 @@ export interface RunStats {
   bills: { proposed: number; enacted: number; rejected: number; vetoed: number; archived: number; programsDone: number };
   projectsCompleted: number;
   /** Disputas decididas e quantas um jogador (bot) venceu contra o candidato virtual. */
-  elections: { races: number; humanWins: number };
+  elections: { races: number; humanWins: number; byOffice: Record<string, number> };
   crises: { started: number; ended: number };
   influence: { min: number; avg: number; max: number };
   /** Personagens com objetivo pessoal completo (100%) no fim, por objetivo. */
@@ -74,12 +74,14 @@ export function simulateMatch(opts: SimOptions): { state: MatchState; stats: Run
     if (objectiveProgress(w, id) >= 100) o.done++;
   }
   const national = nationalSummary(w);
-  const elections = { races: 0, humanWins: 0 };
+  const elections: RunStats["elections"] = { races: 0, humanWins: 0, byOffice: {} };
   for (const e of s.events) {
     if (e.type !== "election.closed") continue;
-    for (const r of (e.payload as { races: { winner: { kind: string } }[] }).races) {
+    for (const r of (e.payload as { races: { office: string; winner: { kind: string } }[] }).races) {
       elections.races++;
-      if (r.winner.kind === "HUMAN") elections.humanWins++;
+      const won = r.winner.kind === "HUMAN" ? 1 : 0;
+      elections.humanWins += won;
+      elections.byOffice[r.office] = (elections.byOffice[r.office] ?? 0) + won;
     }
   }
   const stats: RunStats = {
@@ -167,6 +169,12 @@ const LABELS: Record<string, string> = {
   projectsCompleted: "obras concluídas",
   "elections.races": "disputas eleitorais",
   "elections.humanWins": "vencidas por jogador",
+  "elections.byOffice.PRESIDENT": "  vitória Presidência",
+  "elections.byOffice.CHAMBER": "  vitória Câmara",
+  "elections.byOffice.SENATE": "  vitória Senado",
+  "elections.byOffice.COURT": "  vitória STF",
+  "elections.byOffice.ECONOMY": "  vitória Economia",
+  "elections.byOffice.PUBLIC_SERVICES": "  vitória Serviços",
   "crises.started": "crises",
   "crises.ended": "crises encerradas",
   "influence.min": "influência mínima",

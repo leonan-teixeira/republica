@@ -205,8 +205,19 @@ describe("apuração", () => {
   it("o candidato pode perder e pode ganhar (depende da nota e do sorteio)", () => {
     let wins = 0;
     let losses = 0;
+    // Quem passou o mandato parado perde para o adversário médio; quem chega bem avaliado
+    // (aqui, aprovação e confiança 65) ganha na maioria, mas nem sempre.
+    const good = (s: MatchState): MatchState => ({
+      ...s,
+      world: {
+        ...s.world,
+        characters: Object.fromEntries(
+          Object.entries(s.world.characters).map(([id, c]) => [id, { ...c, trust: 65, approval: Object.fromEntries(Object.keys(c.approval).map((r) => [r, 65])) as typeof c.approval }]),
+        ),
+      },
+    });
     for (let seed = 1; seed <= 25; seed++) {
-      const s = closed(seed);
+      const s = seed % 2 === 0 ? to(good(to(startAt(seed), 47.9)), 48.01) : closed(seed);
       for (const r of (ofType(s, "election.closed")[0]!.payload as any).races) {
         for (const t of r.totals) {
           if (t.candidate.kind !== "HUMAN") continue;

@@ -167,10 +167,15 @@ const candidacyClose: ScheduledHandler = (state, event) => {
 
   const races: Race[] = OFFICES.map((office) => {
     const virtualApproval = {} as Record<RegionId, number>;
+    // Força do adversário na disputa toda (a variação por região se anula na média).
+    const v = ELECTION.virtual;
+    const [swingDraw, afterSwing] = nextInt(rng, 2 * v.raceSwing + 1);
+    rng = afterSwing;
+    const base = v.approvalBase + swingDraw - v.raceSwing;
     for (const r of REGION_IDS) {
-      const [draw, next] = nextInt(rng, 2 * ELECTION.virtual.approvalSpread + 1);
+      const [draw, next] = nextInt(rng, 2 * v.approvalSpread + 1);
       rng = next;
-      virtualApproval[r] = 50 + draw - ELECTION.virtual.approvalSpread;
+      virtualApproval[r] = clamp(base + draw - v.approvalSpread, 0, 100);
     }
     const candidates: CandidateKey[] = humans
       .filter((id) => candidacies[id] === office)

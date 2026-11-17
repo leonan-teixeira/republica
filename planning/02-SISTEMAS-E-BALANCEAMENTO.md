@@ -252,6 +252,11 @@ Eventos extraordinários podem aplicar choques limitados.
 
 Fatos secretos não influenciam eleitores antes de serem conhecidos.
 
+Confiança por cartas tem teto de 70: opções de transparência sem custo,
+repetidas a cada mês, levavam a confiança a 90 e garantiam a reeleição.
+Acima de 70, só promessas cumpridas e denúncias sobem a confiança.
+Perdas por cartas valem sempre.
+
 ## 10. Autoria e crédito
 
 Um projeto registra participação de:
@@ -374,6 +379,13 @@ Cada eleitor virtual vota por cargo usando uma pontuação:
 Normalizar componentes entre 0 e 100.
 Usar conversão probabilística com semente persistida para distribuir votos.
 A mesma semente e o mesmo histórico devem produzir o mesmo resultado.
+
+Candidato virtual (todo cargo tem um, mesmo com candidato humano):
+um adversário médio, não um figurante.
+- Aprovação: base 60, mais uma força sorteada para a disputa toda (±10) e uma variação por região (±10).
+- Confiança 57, entregas 55, campanha 20.
+- Calibrado com `npm run simulate`: bots que entregam mas não fazem campanha vencem cerca de 2 em 3 disputas.
+  Quem passou o mandato parado perde; quem entrega e faz campanha vence na maioria, mas não sempre.
 
 Empate:
 1. Maior confiança pública.

@@ -1,4 +1,4 @@
-import { ECONOMY, GAME_MONTH_MS, INFLUENCE, toCents } from "@republica/config";
+import { ECONOMY, GAME_MONTH_MS, INFLUENCE, POPULATION, toCents } from "@republica/config";
 import {
   CardRespondPayloadSchema,
   OFFICE_LABELS,
@@ -159,7 +159,10 @@ function applyEffects(
         if (!id || !ch) break;
         const patch =
           effect.type === "TRUST"
-            ? { trust: Math.min(100, Math.max(0, ch.trust + effect.value)) }
+            ? {
+                // Ganho por carta para no teto (sem baixar quem já está acima dele); perda sempre vale.
+                trust: effect.value > 0 ? Math.max(ch.trust, Math.min(POPULATION.cardTrustCap, ch.trust + effect.value)) : Math.max(0, ch.trust + effect.value),
+              }
             : { influence: Math.min(100, Math.max(0, ch.influence + effect.value)) };
         state = withWorld(state, { ...state.world, characters: { ...state.world.characters, [id]: { ...ch, ...patch } } });
         if (effect.type === "INFLUENCE") events.push(resourcesEvent(state, id));

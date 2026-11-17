@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MATCH_CONFIG, ECONOMY, type MatchConfig, INFLUENCE, INTEGRITY, LEGISLATION, toCents } from "@republica/config";
+import { DEFAULT_MATCH_CONFIG, ECONOMY, type MatchConfig, INFLUENCE, INTEGRITY, LEGISLATION, POPULATION, toCents } from "@republica/config";
 import { BLACKOUT_CARD_ID, HOSPITAL_CARD_ID } from "@republica/content";
 import type { Office } from "@republica/contracts";
-import { defaultCommands, defaultScheduledHandlers, gainInfluence, isVisibleTo, processCommand, startMatch, tick, type MatchState } from "../src";
+import { defaultCommands, defaultScheduledHandlers, deliverCards, gainInfluence, isVisibleTo, processCommand, startMatch, tick, type MatchState } from "../src";
 
 const ids = ["p1", "p2", "p3", "p4", "p5", "p6"];
 const QUIET = { ...DEFAULT_MATCH_CONFIG, recurringCards: false };
@@ -101,8 +101,20 @@ describe("ganhos por entregar", () => {
 
   it("vencer a eleição: +5 para cada humano eleito, nada para quem perdeu", () => {
     // Semente em que ao menos um humano vence (senão o teste não provaria nada).
+    // Metade chega bem avaliada (vence na maioria); a outra passou o mandato parada (perde).
+    const boost = (s: MatchState): MatchState => ({
+      ...s,
+      world: {
+        ...s.world,
+        characters: Object.fromEntries(
+          Object.entries(s.world.characters).map(([id, c]) =>
+            ids.indexOf(id) < 3 ? [id, { ...c, trust: 70, approval: Object.fromEntries(Object.keys(c.approval).map((r) => [r, 70])) as typeof c.approval }] : [id, c],
+          ),
+        ),
+      },
+    });
     const at = (seed: number) => {
-      const s0 = advance(start(seed, DEFAULT_MATCH_CONFIG), 47.9);
+      const s0 = boost(advance(start(seed, DEFAULT_MATCH_CONFIG), 47.9));
       const s1 = advance(s0, 0.2);
       const closed = s1.events.find((e) => e.type === "election.closed");
       const winners = new Set(
@@ -122,6 +134,29 @@ describe("ganhos por entregar", () => {
       const expected = passive + (winners.has(id) ? INFLUENCE.electionWon : 0);
       expect(inf(s1, id) - inf(s0, id)).toBe(expected);
     }
+  });
+});
+
+describe("confiança por cartas", () => {
+  const withTrust = (s: MatchState, pid: string, trust: number): MatchState => ({
+    ...s,
+    world: { ...s.world, characters: { ...s.world.characters, [pid]: { ...s.world.characters[pid]!, trust } } },
+  });
+  const publish = (trust: number) => {
+    const s0 = start();
+    const pid = who(s0, "COURT");
+    const dealt = deliverCards(withTrust(s0, pid, trust), "oversight_transparency_request_v1", s0.clock.gameTimeMs, { onlyParticipantId: pid }).state;
+    const c = card(dealt, pid, "oversight_transparency_request_v1");
+    const r = run(dealt, pid, "card.respond", { cardId: c.id, optionId: "publish" });
+    expect(r.result.error).toBeUndefined();
+    return r.state.world.characters[pid]!.trust;
+  };
+
+  it("cartas sobem a confiança só até o teto; acima dele, não sobe nem cai", () => {
+    expect(publish(50)).toBe(52);
+    expect(publish(POPULATION.cardTrustCap - 1)).toBe(POPULATION.cardTrustCap);
+    expect(publish(POPULATION.cardTrustCap)).toBe(POPULATION.cardTrustCap);
+    expect(publish(85)).toBe(85);
   });
 });
 
